@@ -22,9 +22,33 @@ function vehicleZones() {
   return abandonedVehiclesReport.zones;
 }
 
-// Zones that have hotspot streets on the map ("other areas" has none).
+// Every street with open requests (and hotspot streets with none), with its
+// district, map group ("zone"), location and request count.
+var vehicleMapStreetCache = null;
+function vehicleMapStreets() {
+  if (vehicleMapStreetCache) return vehicleMapStreetCache;
+  var groupOfDistrict = {};
+  abandonedVehiclesReport.districtBreakdown.forEach(function(item) {
+    groupOfDistrict[item.name] = item.group || 'other';
+  });
+  var seen = {};
+  vehicleMapStreetCache = abandonedVehiclesReport.mapStreets.map(function(item) {
+    var key = seen[item.street] ? item.street + '|' + item.district : item.street;
+    seen[item.street] = true;
+    return Object.assign({ zone: groupOfDistrict[item.district] || 'other', key: key }, item);
+  });
+  return vehicleMapStreetCache;
+}
+
+function findMapStreet(street) {
+  return vehicleMapStreets().find(function(item) { return item.street === street; }) || null;
+}
+
+// Zones that have streets on the map.
 function mappedVehicleZones() {
-  return vehicleZones().filter(function(zone) { return zone.hotspots.length > 0; });
+  return vehicleZones().filter(function(zone) {
+    return vehicleMapStreets().some(function(item) { return item.zone === zone.key && item.lat; });
+  });
 }
 
 function findVehicleZone(zoneKey) {
@@ -32,29 +56,43 @@ function findVehicleZone(zoneKey) {
 }
 
 function findZoneOfStreet(street) {
+  var item = findMapStreet(street);
+  if (item) return findVehicleZone(item.zone);
   return vehicleZones().find(function(zone) { return zone.hotspots.indexOf(street) !== -1; });
 }
 
 function streetDistrict(street) {
-  var row = (abandonedVehiclesReport.districtBreakdown || []).find(function(item) {
-    return item.streets.indexOf(street) !== -1;
-  });
-  return row ? row.name : '';
+  var item = findMapStreet(street);
+  return item ? item.district : '';
 }
 
 function streetLocation(street) {
-  return (abandonedVehiclesReport.streetLocations || {})[street] || null;
+  var item = findMapStreet(street);
+  return item && item.lat ? item : null;
 }
 
 function vehicleHotspotCount() {
   return vehicleZones().reduce(function(total, zone) { return total + zone.hotspots.length; }, 0);
 }
 
-function requestCountLabel(street) {
-  var count = (abandonedVehiclesReport.requestCounts || {})[street];
-  if (count === undefined) return '';
+function countLabel(count) {
   if (count === 0) return 'אין פניות פתוחות';
   return count === 1 ? 'פנייה אחת' : count + ' פניות';
+}
+
+function streetCountLabel(count) {
+  return count === 1 ? 'רחוב אחד' : count + ' רחובות';
+}
+
+function requestCountLabel(street) {
+  var entries = vehicleMapStreets().filter(function(item) { return item.street === street; });
+  if (!entries.length) return '';
+  return countLabel(entries.reduce(function(sum, item) { return sum + item.count; }, 0));
+}
+
+// Pin diameter grows with the street's request count.
+function streetPinSize(count) {
+  return Math.min(24 + Math.max(count - 1, 0) * 4, 44);
 }
 
 function streetMapsUrl(street) {
@@ -143,7 +181,8 @@ function enterVehiclesModule() {
 }
 
 // ---------------------------------------------------------------------------
-// Map: one pin per hotspot street, in its zone's color, with its request count
+// Map: one pin per street with open requests, in its district's color; the
+// number (and size) is the street's open-request count.
 // ---------------------------------------------------------------------------
 
 function renderVehiclesMap() {
@@ -156,51 +195,53 @@ function renderVehiclesMap() {
     map.on('zoomend', updateStreetLabels);
   }
 
-  mappedVehicleZones().forEach(function(zone) {
-    zone.hotspots.forEach(function(street) {
-      var location = streetLocation(street);
-      if (!location) return;
-      var count = (abandonedVehiclesReport.requestCounts || {})[street];
-      if (count === undefined) count = '';
-      var countText = requestCountLabel(street);
+  vehicleMapStreets().forEach(function(item) {
+    if (!item.lat) return;
+    var street = item.street;
+    var zone = findVehicleZone(item.zone);
+    var countText = countLabel(item.count);
+    var size = streetPinSize(item.count);
 
-      var icon = L.divIcon({
-        html: `<div class="vehicle-street-pin" style="--zone:${zone.color}; --zone-ink:${zone.ink};">
-            <span class="street-pin-dot">${count}</span>
-            <span class="street-pin-label">${escapeHtml(street)}</span>
-          </div>`,
-        className: 'leaflet-incident-div-icon vehicle-street-icon',
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
-        popupAnchor: [0, -16]
-      });
-
-      var popupHtml = `
-        <div class="popup-header vehicle-popup-header" style="--zone:${zone.color};">
-          <span style="font-weight:900; font-size:12.5px;">🚗 רכבים נטושים · ${escapeHtml(zone.name)}</span>
-          <span style="font-size:12px; font-weight:800;">${escapeHtml(countText)}</span>
-        </div>
-        <div class="popup-body">
-          <div class="popup-title">${escapeHtml(street)}</div>
-          <div class="popup-loc">📍 ${escapeHtml(streetDistrict(street) || zone.name)}</div>
-          <div class="popup-desc"><strong>פניות פתוחות ברחוב:</strong> ${escapeHtml(countText || '—')}<br>
-            <strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת</div>
-          <div class="popup-actions">
-            <a href="${streetMapsUrl(street)}" target="_blank" rel="noopener" class="popup-btn">📍 Google Maps</a>
-            <a href="${streetWazeUrl(street)}" target="_blank" rel="noopener" class="popup-btn waze">🚗 Waze</a>
-          </div>
-        </div>
-      `;
-
-      var marker = L.marker([location.lat, location.lng], { icon: icon, title: street, riseOnHover: true });
-      marker.on('click', function(clickEvent) {
-        L.DomEvent.stopPropagation(clickEvent);
-        selectStreet(street, 'map');
-      });
-      marker.bindPopup(popupHtml);
-      marker.addTo(vehiclesLayer);
-      vehicleStreetMarkers[street] = marker;
+    var icon = L.divIcon({
+      html: `<div class="vehicle-street-pin" style="--zone:${zone.color}; --zone-ink:${zone.ink}; --size:${size}px;">
+          <span class="street-pin-dot">${item.count}</span>
+          <span class="street-pin-label">${escapeHtml(street)}</span>
+        </div>`,
+      className: 'leaflet-incident-div-icon vehicle-street-icon',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2 - 2]
     });
+
+    var popupHtml = `
+      <div class="popup-header vehicle-popup-header" style="--zone:${zone.color};">
+        <span style="font-weight:900; font-size:12.5px;">🚗 רכבים נטושים · ${escapeHtml(zone.name)}</span>
+        <span style="font-size:12px; font-weight:800;">${escapeHtml(countText)}</span>
+      </div>
+      <div class="popup-body">
+        <div class="popup-title">${escapeHtml(street)}</div>
+        <div class="popup-loc">📍 ${escapeHtml(item.district || zone.name)}</div>
+        <div class="popup-desc"><strong>פניות פתוחות ברחוב:</strong> ${escapeHtml(countText || '—')}<br>
+          <strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת</div>
+        <div class="popup-actions">
+          <a href="${streetMapsUrl(street)}" target="_blank" rel="noopener" class="popup-btn">📍 Google Maps</a>
+          <a href="${streetWazeUrl(street)}" target="_blank" rel="noopener" class="popup-btn waze">🚗 Waze</a>
+        </div>
+      </div>
+    `;
+
+    var marker = L.marker([item.lat, item.lng], { icon: icon, title: street, riseOnHover: true, zIndexOffset: item.count * 100 });
+    marker.vrItem = item;
+    marker.vrZone = item.zone;
+    marker.vrCount = item.count;
+    marker.vrSearch = [street, item.district, zone.name, item.area || ''].join(' ').toLowerCase();
+    marker.on('click', function(clickEvent) {
+      L.DomEvent.stopPropagation(clickEvent);
+      selectStreet(item.key, 'map');
+    });
+    marker.bindPopup(popupHtml);
+    marker.addTo(vehiclesLayer);
+    vehicleStreetMarkers[item.key] = marker;
   });
 
   updateStreetLabels();
@@ -236,14 +277,15 @@ function resetVehiclesFilters() {
   updateVehiclesVisibility({ keepView: true });
 }
 
-function selectStreet(street, source) {
-  var marker = vehicleStreetMarkers[street];
-  var zone = findZoneOfStreet(street);
-  if (!marker || !zone) return;
+function selectStreet(key, source) {
+  var marker = vehicleStreetMarkers[key];
+  if (!marker) return;
+  var item = marker.vrItem;
+  var zone = findVehicleZone(item.zone);
   if (!vehiclesLayer.hasLayer(marker)) resetVehiclesFilters();
 
   clearActiveRow();
-  var row = findStreetRow(street);
+  var row = findStreetRow(item.street);
   if (row) {
     row.classList.add('vr-active');
     if (source === 'map') row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -253,7 +295,7 @@ function selectStreet(street, source) {
   map.setView(marker.getLatLng(), 16, { animate: true });
 
   if (window.innerWidth <= 992) {
-    openStreetDrawer(street, zone);
+    openStreetDrawer(item, zone);
     if (source === 'table') switchTab('map');
   } else {
     marker.openPopup();
@@ -276,10 +318,10 @@ function selectZone(zoneKey, source) {
   }
 }
 
-function openStreetDrawer(street, zone) {
-  var countText = requestCountLabel(street);
+function openStreetDrawer(item, zone) {
+  var street = item.street;
   document.getElementById('drawerTitle').textContent = '🚗 ' + street;
-  document.getElementById('drawerLoc').textContent = '📍 ' + (streetDistrict(street) || zone.name) + (countText ? ' · ' + countText : '');
+  document.getElementById('drawerLoc').textContent = '📍 ' + (item.district || zone.name) + ' · ' + countLabel(item.count);
   document.getElementById('drawerDesc').innerHTML = '<strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת';
   document.getElementById('drawerGmapsBtn').href = streetMapsUrl(street);
   document.getElementById('drawerWazeBtn').href = streetWazeUrl(street);
@@ -292,7 +334,7 @@ function openStreetDrawer(street, zone) {
 
 function renderVehiclesChips() {
   var chips = [
-    `<button class="chip active" data-filter="all" onclick="applyFilter(this, 'all')">הכל · ${vehicleHotspotCount()} מוקדים</button>`
+    `<button class="chip active" data-filter="all" onclick="applyFilter(this, 'all')">הכל · ${abandonedVehiclesReport.total.value} פניות</button>`
   ];
   mappedVehicleZones().forEach(function(zone) {
     chips.push(`<button class="chip zone-chip" data-filter="zone:${zone.key}" onclick="applyFilter(this, 'zone:${zone.key}')">
@@ -304,13 +346,14 @@ function renderVehiclesChips() {
 
 function renderVehiclesLegend() {
   document.getElementById('legendTitle').innerText = 'מקרא – רכבים נטושים';
-  var legendHtml = vehicleZones().map(function(zone) {
+  var legendHtml = mappedVehicleZones().map(function(zone) {
     return `<div class="legend-line"><span>${escapeHtml(zone.name)} · ${zone.requests} פניות</span>
       <div class="legend-icon legend-zone-dot" style="--zone:${zone.color};"></div></div>`;
   }).join('');
-  legendHtml += `<div class="legend-line"><span>רבעים ללא מוקדים במפה</span>
-      <div class="legend-icon legend-zone-dot is-unmapped" style="--zone:#94a3b8;"></div></div>`;
-  legendHtml += '<div class="legend-note">המספר בעיגול = פניות פתוחות ברחוב<br>שמות הרחובות מופיעים בהגדלה</div>';
+  var unplaced = vehicleMapStreets().filter(function(item) { return !item.lat; })
+    .reduce(function(sum, item) { return sum + item.count; }, 0);
+  legendHtml += '<div class="legend-note">המספר בעיגול = פניות פתוחות ברחוב; עיגול גדול = יותר פניות<br>שמות הרחובות מופיעים בהגדלה'
+    + (unplaced ? '<br>' + (unplaced === 1 ? 'פנייה אחת' : unplaced + ' פניות') + ' ללא מיקום במפה' : '') + '</div>';
   document.getElementById('legendItems').innerHTML = legendHtml;
   positionDesktopLegend();
 }
@@ -559,7 +602,6 @@ function updateVehiclesVisibility(options) {
   var totalStreets = 0;
   var visibleStreets = 0;
   var zonesWithMatches = {};
-  var streetsShown = {};
 
   document.querySelectorAll('#vehiclesReport .vr-street').forEach(function(street) {
     var zoneKey = street.getAttribute('data-zone');
@@ -570,7 +612,6 @@ function updateVehiclesVisibility(options) {
     if (show) {
       visibleStreets += 1;
       zonesWithMatches[zoneKey] = true;
-      streetsShown[street.getAttribute('data-street')] = true;
     }
   });
 
@@ -588,20 +629,42 @@ function updateVehiclesVisibility(options) {
     row.classList.toggle('is-dimmed', !!zoneFilter && row.getAttribute('data-zone') !== zoneFilter);
   });
 
-  document.getElementById('vrNoResults').style.display = visibleStreets ? 'none' : 'block';
-  document.getElementById('visibleCounter').innerText = zoneFilter || currentSearch
-    ? `מציג ${visibleStreets} מתוך ${totalStreets} מוקדים`
-    : `${abandonedVehiclesReport.total.value} פניות · ${totalStreets} מוקדים`;
-
-  // The map shows exactly the streets listed in the sidebar.
-  Object.keys(vehicleStreetMarkers).forEach(function(streetName) {
-    var marker = vehicleStreetMarkers[streetName];
-    if (streetsShown[streetName]) {
+  // The map shows every street with open requests that matches the filter and search.
+  var mapRequests = 0;
+  var mapStreetNames = {};
+  Object.keys(vehicleStreetMarkers).forEach(function(key) {
+    var marker = vehicleStreetMarkers[key];
+    var show = (!zoneFilter || marker.vrZone === zoneFilter)
+      && (!currentSearch || marker.vrSearch.includes(currentSearch));
+    if (show) {
       if (!vehiclesLayer.hasLayer(marker)) marker.addTo(vehiclesLayer);
+      mapRequests += marker.vrCount;
+      mapStreetNames[marker.vrItem.street] = true;
     } else {
       vehiclesLayer.removeLayer(marker);
     }
   });
+
+  var mapStreetsShown = Object.keys(mapStreetNames).length;
+  var noResults = document.getElementById('vrNoResults');
+  noResults.style.display = visibleStreets ? 'none' : 'block';
+  noResults.innerHTML = mapStreetsShown
+    ? '<span class="no-results-icon">🗺️</span><strong>הרחוב אינו ברשימת המוקדים הבולטים</strong><br>הוא מסומן במפה עם מספר הפניות שלו'
+    : '<span class="no-results-icon">🔎</span><strong>לא נמצאו רחובות</strong><br>נסו לחפש רחוב, רובע או שכונה אחרים';
+
+  // Requests in scope whose street could not be placed on the map.
+  var unplaced = vehicleMapStreets().filter(function(item) {
+    return !item.lat && (!zoneFilter || item.zone === zoneFilter)
+      && (!currentSearch || [item.street, item.district].join(' ').toLowerCase().includes(currentSearch));
+  }).reduce(function(sum, item) { return sum + item.count; }, 0);
+
+  var report = abandonedVehiclesReport;
+  var allStreets = new Set(vehicleMapStreets().filter(function(item) { return item.count; })
+    .map(function(item) { return item.street; })).size;
+  document.getElementById('visibleCounter').innerText = zoneFilter || currentSearch
+    ? 'מציג ' + countLabel(mapRequests) + ' · ' + streetCountLabel(mapStreetsShown)
+      + (unplaced ? ' · ' + unplaced + ' ללא מיקום' : '')
+    : report.total.value + ' פניות · ' + streetCountLabel(allStreets);
 
   if (!keepView) fitVehiclesView();
 }

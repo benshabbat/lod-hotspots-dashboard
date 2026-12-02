@@ -861,32 +861,87 @@ var abandonedVehiclesReport = {
     { street: "יערות הכרמל", count: 3 }
   ],
   topStreetsNote: "ועוד 13 רחובות עם 2 פניות · הפניות פרוסות על 72 רחובות",
-  // One point on each hotspot street (OpenStreetMap / Nominatim). It marks the
-  // street, not a specific address. "area" is the OSM neighbourhood, used for search.
-  streetLocations: {
-    "רגבים": { lat: 31.958839, lng: 34.877403, area: "גני אביב" },
-    "צמרות": { lat: 31.957732, lng: 34.880763, area: "גני אביב" },
-    "יערות הכרמל": { lat: 31.947678, lng: 34.909372, area: "נווה נוף" },
-    "תלמים": { lat: 31.959047, lng: 34.878713, area: "גני אביב" },
-    "שבט זבולון": { lat: 31.938655, lng: 34.901023, area: "גני איילון" },
-    "שבט יהודה": { lat: 31.937353, lng: 34.896125, area: "גני איילון" },
-    "דקר": { lat: 31.944386, lng: 34.903974, area: "גני יער" },
-    "ארלוזורוב": { lat: 31.946358, lng: 34.889316, area: "נווה זית" },
-    "דוד המלך": { lat: 31.947434, lng: 34.891054, area: "גבעת הזיתים" },
-    "דיזראעלי": { lat: 31.946973, lng: 34.883019, area: "נווה זית" },
-    "התקווה": { lat: 31.944989, lng: 34.879628, area: "נווה זית" },
-    "אלברט איינשטיין": { lat: 31.948262, lng: 34.883367, area: "נווה זית" },
-    "סן מרטין": { lat: 31.944934, lng: 34.894101, area: "גבעת הזיתים, לוד הצעירה" },
-    "זלמן ארן": { lat: 31.952383, lng: 34.887543, area: "" },
-    "יער אמציה": { lat: 31.94575, lng: 34.911369, area: "נופי בן שמן" }
-  },
-  // Open requests per hotspot street (call-center list, 01/12/2026).
-  requestCounts: {
-    "רגבים": 1, "צמרות": 2, "יערות הכרמל": 3, "תלמים": 2,
-    "שבט זבולון": 2, "שבט יהודה": 1, "דקר": 3, "ארלוזורוב": 2, "דוד המלך": 0,
-    "אלברט איינשטיין": 6, "סן מרטין": 1, "זלמן ארן": 1, "יער אמציה": 1,
-    "דיזראעלי": 3, "התקווה": 2
-  },
+  // Every street in the 01/12/2026 list with its open-request count and district,
+  // plus hotspot streets with none. One point per street from OpenStreetMap
+  // (Nominatim): it marks the street, not an address. A street whose requests
+  // belong to two districts gets a second point beside the first. "area" is the
+  // OSM neighbourhood, used for search; lat null = not found on the map.
+  mapStreets: [
+    { street: "אלברט איינשטיין", count: 6, district: "רובע דרומי", lat: 31.948262, lng: 34.883367, area: "נווה זית" },
+    { street: "דקר", count: 3, district: "רובע מזרחי", lat: 31.944386, lng: 34.903974, area: "גני יער" },
+    { street: "יערות הכרמל", count: 3, district: "רובע מזרחי", lat: 31.947678, lng: 34.909372, area: "נווה נוף" },
+    { street: "אברהם מזרחי", count: 2, district: "רובע דרומי", lat: 31.949774, lng: 34.883584, area: "נווה זית" },
+    { street: "ארלוזורוב", count: 2, district: "רובע דרומי – התחדשות עירונית", lat: 31.946358, lng: 34.889316, area: "נווה זית" },
+    { street: "בר אילן", count: 2, district: "עיר עתיקה", lat: 31.952948, lng: 34.896475, area: "רמת אלישיב" },
+    { street: "גולן", count: 2, district: "רובע דרומי", lat: 31.949214, lng: 34.884394, area: "נווה זית" },
+    { street: "דיזראעלי", count: 2, district: "רובע דרומי", lat: 31.946973, lng: 34.883019, area: "נווה זית" },
+    { street: "האלה", count: 2, district: "רובע מזרחי", lat: 31.946727, lng: 34.90601, area: "גני יער" },
+    { street: "התקווה", count: 2, district: "רובע דרומי", lat: 31.944989, lng: 34.879628, area: "נווה זית" },
+    { street: "יער עמינדב", count: 2, district: "רובע מזרחי", lat: 31.948799, lng: 34.913798, area: "" },
+    { street: "משה רבנו", count: 2, district: "רובע מזרחי", lat: 31.938569, lng: 34.896897, area: "גני איילון" },
+    { street: "צמרות", count: 2, district: "גני אביב", lat: 31.957732, lng: 34.880763, area: "גני אביב" },
+    { street: "קק\"ל", count: 2, district: "רובע מזרחי", lat: 31.947614, lng: 34.910609, area: "" },
+    { street: "שבט זבולון", count: 2, district: "רובע מזרחי", lat: 31.938655, lng: 34.901023, area: "גני איילון" },
+    { street: "שלמה המלך", count: 2, district: "רובע דרומי – התחדשות עירונית", lat: 31.945946, lng: 34.885269, area: "נווה זית" },
+    { street: "תלמים", count: 2, district: "גני אביב", lat: 31.959047, lng: 34.878713, area: "גני אביב" },
+    { street: "אילת", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.946626, lng: 34.893633, area: "גבעת הזיתים" },
+    { street: "איסקוב", count: 1, district: "רובע דרומי", lat: 31.942011, lng: 34.88097, area: "נווה זית" },
+    { street: "אלפעל", count: 1, district: "רובע דרומי", lat: 31.949672, lng: 34.886191, area: "נווה זית" },
+    { street: "אקסודוס", count: 1, district: "עיר עתיקה", lat: 31.955327, lng: 34.900229, area: "רמת אשכול" },
+    { street: "אריה בן אליעזר", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.939914, lng: 34.876293, area: "נאות בגין" },
+    { street: "אריה רובין", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.94825, lng: 34.897599, area: "גבעת הזיתים" },
+    { street: "בן שמן", count: 1, district: "רובע מזרחי", lat: 31.943576, lng: 34.901919, area: "גני יער" },
+    { street: "בעל התניא", count: 1, district: "רובע דרומי", lat: 31.942773, lng: 34.874588, area: "" },
+    { street: "גולומב", count: 1, district: "עיר עתיקה", lat: 31.955125, lng: 34.896463, area: "רמת אלישיב" },
+    { street: "גושן", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.946278, lng: 34.895606, area: "גבעת הזיתים" },
+    { street: "גיבורי ישראל", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.940872, lng: 34.884473, area: "" },
+    { street: "גנרל לקלרק", count: 1, district: "עיר עתיקה", lat: 31.953532, lng: 34.902544, area: "רמת אשכול" },
+    { street: "דב הוז", count: 1, district: "רובע דרומי", lat: 31.944932, lng: 34.881237, area: "נווה זית" },
+    { street: "דיזראעלי", count: 1, district: "ללא שיוך לרובע", lat: 31.946773, lng: 34.883469, area: "נווה זית" },
+    { street: "דרך בית הדין", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.949805, lng: 34.897371, area: "משמר נוף" },
+    { street: "דרך הרמ\"א", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.937864, lng: 34.886572, area: "" },
+    { street: "דרך לוד הירוקה", count: 1, district: "רובע מזרחי", lat: 31.948029, lng: 34.903455, area: "גני יער" },
+    { street: "האיילון", count: 1, district: "רובע מזרחי", lat: 31.945407, lng: 34.903114, area: "גני יער" },
+    { street: "הגדוד העברי", count: 1, district: "עיר עתיקה", lat: 31.954271, lng: 34.90267, area: "רמת אשכול" },
+    { street: "הגיא", count: 1, district: "עיר עתיקה", lat: 31.95913, lng: 34.903212, area: "רמת אשכול" },
+    { street: "החשמונאים", count: 1, district: "עיר עתיקה", lat: 31.949629, lng: 34.894607, area: "גבעת הזיתים" },
+    { street: "המסגר", count: 1, district: "אזור תעשייה ואלישיב", lat: 31.969634, lng: 34.892573, area: "" },
+    { street: "הצייר ראובן", count: 1, district: "רובע דרומי", lat: 31.949539, lng: 34.887366, area: "נווה זית" },
+    { street: "השייטת", count: 1, district: "רובע דרומי", lat: 31.94209, lng: 34.879293, area: "נווה זית" },
+    { street: "התבור", count: 1, district: "ללא שיוך לרובע", lat: 31.944714, lng: 34.889455, area: "לוד הצעירה" },
+    { street: "ז'בוטינסקי זאב", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.94592, lng: 34.887331, area: "נווה זית" },
+    { street: "זיגלבוים", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.938967, lng: 34.88905, area: "לוד הצעירה" },
+    { street: "זלמן ארן", count: 1, district: "רובע דרומי", lat: 31.952383, lng: 34.887543, area: "" },
+    { street: "חטיבת הראל", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.934129, lng: 34.889163, area: "נאות יצחק" },
+    { street: "חרצית", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.949757, lng: 34.905528, area: "נווה נוף" },
+    { street: "יחד שבטי ישראל", count: 1, district: "רובע מזרחי", lat: 31.937369, lng: 34.898007, area: "גני איילון" },
+    { street: "יער אמציה", count: 1, district: "רובע מזרחי", lat: 31.94575, lng: 34.911369, area: "נופי בן שמן" },
+    { street: "יצחק אבינו", count: 1, district: "רובע מזרחי", lat: 31.936219, lng: 34.895398, area: "גני איילון" },
+    { street: "יריחו", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.942011, lng: 34.890028, area: "לוד הצעירה" },
+    { street: "לאה גולדברג", count: 1, district: "רובע דרומי", lat: 31.951333, lng: 34.885222, area: "נווה זית" },
+    { street: "לילך", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.950356, lng: 34.901025, area: "משמר נוף" },
+    { street: "מידנק אריה", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.941092, lng: 34.882195, area: "" },
+    { street: "נמרוב", count: 1, district: "רובע דרומי", lat: 31.943221, lng: 34.881497, area: "נווה זית" },
+    { street: "סטרומה", count: 1, district: "עיר עתיקה", lat: 31.955004, lng: 34.902608, area: "רמת אשכול" },
+    { street: "סן מרטין", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.944934, lng: 34.894101, area: "גבעת הזיתים, לוד הצעירה" },
+    { street: "עליה", count: 1, district: "עיר עתיקה", lat: null, lng: null, area: "" },
+    { street: "עקיבא סער", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.94719, lng: 34.900765, area: "משמר נוף" },
+    { street: "פנקס דוד", count: 1, district: "רובע דרומי", lat: 31.944361, lng: 34.88063, area: "נווה זית" },
+    { street: "צבר", count: 1, district: "ללא שיוך לרובע", lat: 31.946385, lng: 34.886969, area: "נווה זית" },
+    { street: "צמח צדק", count: 1, district: "רובע דרומי", lat: 31.942489, lng: 34.875733, area: "" },
+    { street: "קני סוף", count: 1, district: "רובע דרומי", lat: 31.944517, lng: 34.881989, area: "נווה זית" },
+    { street: "קפלן", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.943552, lng: 34.885651, area: "נווה זית" },
+    { street: "רבי עקיבא", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.949186, lng: 34.892185, area: "גבעת הזיתים" },
+    { street: "רבקה אימנו", count: 1, district: "רובע מזרחי", lat: 31.940113, lng: 34.897519, area: "גני איילון" },
+    { street: "רגבים", count: 1, district: "גני אביב", lat: 31.958839, lng: 34.877403, area: "גני אביב" },
+    { street: "רותם", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.950545, lng: 34.902993, area: "נווה נוף" },
+    { street: "רחל אלתר", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.947308, lng: 34.889469, area: "נווה זית" },
+    { street: "שבט גד", count: 1, district: "רובע מזרחי", lat: 31.935133, lng: 34.898623, area: "גני איילון" },
+    { street: "שבט יהודה", count: 1, district: "רובע מזרחי", lat: 31.937353, lng: 34.896125, area: "גני איילון" },
+    { street: "שדרות ירושלים", count: 1, district: "ללא שיוך לרובע", lat: 31.940869, lng: 34.88765, area: "לוד הצעירה" },
+    { street: "שיקמה", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.941052, lng: 34.894821, area: "לוד הצעירה" },
+    { street: "דוד המלך", count: 0, district: "רובע דרומי – התחדשות עירונית", lat: 31.947434, lng: 34.891054, area: "גבעת הזיתים" }
+  ],
   // Open requests per municipal district ("רובע" column of the 01/12/2026 list).
   // "group" ties a district to its main district on the map; "streets" are the
   // hotspot streets in it (דוד המלך has no open request; its district follows
@@ -896,13 +951,13 @@ var abandonedVehiclesReport = {
     { name: "רובע מזרחי", count: 25, group: "east", streets: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "יער אמציה"] },
     { name: "רובע מזרחי – מרכז העיר", count: 15, group: "east", streets: ["סן מרטין"] },
     { name: "רובע דרומי – התחדשות עירונית", count: 10, group: "south", streets: ["ארלוזורוב", "דוד המלך"] },
-    { name: "עיר עתיקה", count: 10, group: null, streets: [] },
+    { name: "עיר עתיקה", count: 10, group: "other", streets: [] },
     { name: "גני אביב", count: 5, group: "ganei_aviv", streets: ["צמרות", "תלמים", "רגבים"] },
-    { name: "ללא שיוך לרובע", count: 4, group: null, streets: [] },
-    { name: "אזור תעשייה ואלישיב", count: 1, group: null, streets: [] }
+    { name: "ללא שיוך לרובע", count: 4, group: "other", streets: [] },
+    { name: "אזור תעשייה ואלישיב", count: 1, group: "other", streets: [] }
   ],
-  // Map groups: the main districts that have hotspot streets (sub-districts included).
-  // Colors are the first three categorical slots, which stay distinct on a map.
+  // Map groups: the main districts (sub-districts included) and, in gray, the
+  // remaining districts. The three colors are the first categorical slots.
   zones: [
     {
       key: "east",
@@ -930,6 +985,15 @@ var abandonedVehiclesReport = {
       color: "#00b894",
       ink: "#ffffff",
       hotspots: ["צמרות", "תלמים", "רגבים"]
+    },
+    {
+      key: "other",
+      name: "רבעים נוספים",
+      fullName: "עיר עתיקה, אזור תעשייה ואלישיב וללא שיוך לרובע",
+      requests: 15,
+      color: "#8a94a6",
+      ink: "#ffffff",
+      hotspots: []
     }
   ],
   complaintTypes: [

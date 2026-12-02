@@ -1464,7 +1464,7 @@
     .vr-tooltip em { display: block; margin-top: 2px; color: #93c5fd; font-size: 10.5px; font-style: normal; font-weight: 700; }
 
     /* Map: one pin per hotspot street (zone color, request count inside) */
-    .vehicle-street-pin { position: relative; width: 30px; height: 30px; }
+    .vehicle-street-pin { position: relative; width: var(--size, 30px); height: var(--size, 30px); }
     .street-pin-dot {
       position: absolute;
       inset: 0;
@@ -1475,7 +1475,7 @@
       background: var(--zone);
       color: var(--zone-ink, #ffffff);
       font-family: 'Assistant', sans-serif;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 900;
       box-shadow: 0 0 0 2px #ffffff, 0 3px 10px rgba(0,0,0,0.45);
       cursor: pointer;
@@ -1489,7 +1489,7 @@
     .street-pin-label {
       display: none;
       position: absolute;
-      top: 34px;
+      top: calc(var(--size, 30px) + 4px);
       left: 50%;
       transform: translateX(-50%);
       padding: 2px 8px;
