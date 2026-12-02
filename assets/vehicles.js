@@ -483,17 +483,6 @@ function buildVehiclesReport() {
     return `<span class="vr-solution-tag">${escapeHtml(tag)}</span>`;
   }).join('');
 
-  var questions = report.discussionQuestions.map(function(question, index) {
-    return `<li><span class="vr-q-num" aria-hidden="true">${index + 1}</span><span>${escapeHtml(question)}</span></li>`;
-  }).join('');
-
-  var controlRows = report.controlBoard.map(function(row) {
-    var value = row.flagged
-      ? `<span class="vr-level"><span aria-hidden="true">⚠️</span>${escapeHtml(row.value)}</span>`
-      : escapeHtml(row.value);
-    return `<tr><th scope="row">${escapeHtml(row.metric)}</th><td>${value}</td></tr>`;
-  }).join('');
-
   container.innerHTML = `
     <section class="vr-section vr-hazard" data-search-hide>
       ${sectionHead('⚠️', report.hazard.title, '')}
@@ -548,19 +537,6 @@ function buildVehiclesReport() {
       ${sectionHead('🎯', 'מוקדים בולטים לטיפול', hotspotTotal + ' מוקדים')}
       <div class="vr-zone-groups">${zoneGroups}</div>
       <div class="no-results" id="vrNoResults"><span class="no-results-icon">🔎</span><strong>לא נמצאו מוקדים</strong><br>נסו לחפש רחוב או שכונה אחרים</div>
-    </section>
-
-    <section class="vr-section" data-search-hide>
-      ${sectionHead('❓', 'שאלות לדיון', report.discussionQuestions.length + ' שאלות')}
-      <ol class="vr-questions">${questions}</ol>
-    </section>
-
-    <section class="vr-section" data-search-hide>
-      ${sectionHead('🧭', 'לוח בקרה ניהולי', '')}
-      <table class="vr-table">
-        <thead><tr><th scope="col">מדד</th><th scope="col">נתון</th></tr></thead>
-        <tbody>${controlRows}</tbody>
-      </table>
     </section>
 
     <section class="vr-summary" data-search-hide>
