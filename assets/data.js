@@ -817,7 +817,7 @@ var dashboardYears = {
 // ---------------------------------------------------------------------------
 var abandonedVehiclesReport = {
   title: "גרוטאות רכב ורכבים נטושים בעיר לוד",
-  subtitle: "תמונת מצב עירונית · נכון ל-17/11/2026",
+  subtitle: "תמונת מצב עירונית · נכון ל-1 בדצמבר 2026",
   sidebarTitle: "🚗 רכבים נטושים וגרוטאות",
   sidebarHint: "לחיצה על אזור או מוקד ממקדת את המפה · ניווט לכל רחוב לפי כתובת",
   searchPlaceholder: "חיפוש רחוב או שכונה (רגבים, דקר, סן מרטין)...",
@@ -832,37 +832,35 @@ var abandonedVehiclesReport = {
     ],
     summary: "רכבים נטושים פוגעים במרחב הציבורי ובאיכות חיי התושבים, ולכן יש לפעול לאיתורם ולסילוקם בהקדם."
   },
-  total: { value: "121", label: "סה״כ פניות במערכת", caption: "כל הפניות פתוחות · רכבים נטושים וגרוטאות רכב ברחבי העיר" },
+  total: { value: "96", label: "סה״כ פניות פתוחות במערכת", caption: "רכבים נטושים וגרוטאות רכב ברחבי העיר" },
   // Figures below marked "נתוני המוקד" were counted from the municipal call-center
-  // request list of 17/11/2026 (date, status and street only – no personal details).
-  source: "מקור: רשימת פניות המוקד העירוני (גרוטאת רכב / רכב נטוש), נכון ל-17/11/2026",
-  stats: { inTreatment: 73, pending: 48, november: 19, over30Days: 76, over60Days: 32 },
+  // request list of 01/12/2026 (date, status, street and last action only – no
+  // personal details), compared with the list of 17/11/2026.
+  source: "מקור: רשימת פניות המוקד העירוני (גרוטאת רכב / רכב נטוש), נכון ל-1 בדצמבר 2026",
+  stats: { inTreatment: 77, pending: 19, stickers: 76, closedSince: 45, newSince: 20, november: 27, over30Days: 65, over60Days: 26 },
   kpis: [
-    { icon: "🛠️", label: "פניות בטיפול", value: "73 (60%)" },
-    { icon: "📥", label: "נפתחו במוקד וטרם עברו לטיפול", value: "48 (40%)" },
-    { icon: "🗓️", label: "פניות שנפתחו בנובמבר", value: "19 (עד 17 בנובמבר)" },
-    { icon: "⏳", label: "פניות פתוחות מעל 30 יום", value: "76 (מתוכן 32 מעל 60 יום)" },
+    { icon: "🛠️", label: "פניות בטיפול", value: "77 (80%)" },
+    { icon: "📥", label: "נפתחו במוקד וטרם עברו לטיפול", value: "19 (20%)" },
+    { icon: "🏷️", label: "הודבקה התראה על הרכב – ממתינים לפינוי", value: "76 פניות" },
+    { icon: "✅", label: "פניות שנסגרו מאז 17 בנובמבר", value: "45 (ונפתחו 20 חדשות)" },
+    { icon: "⏳", label: "פניות פתוחות מעל 30 יום", value: "65 (מתוכן 26 מעל 60 יום)" },
     { icon: "🔁", label: "פניות חוזרות בגין אותם רכבים", value: "מספר רב" },
-    { icon: "📍", label: "שכונות עם ריכוז פניות גבוה", value: "גני אביב · מרכז העיר · השכונות החדשות" }
+    { icon: "📍", label: "שכונות עם ריכוז פניות גבוה", value: "גני אביב · מרכז העיר · השכונות החדשות", wide: true }
   ],
-  // Open requests by the month they were opened, split by status (sums to 121).
+  // Open requests by the month they were opened, split by status (sums to 96).
   monthly: [
-    { label: "אוגוסט", inTreatment: 3, pending: 0, note: "מאז 27 באוגוסט" },
-    { label: "ספטמבר", inTreatment: 27, pending: 15, note: "19 מהן נפתחו ביום אחד (15 בספטמבר)" },
-    { label: "אוקטובר", inTreatment: 33, pending: 24, note: "" },
-    { label: "נובמבר", inTreatment: 10, pending: 9, note: "עד 17 בנובמבר" }
+    { label: "ספטמבר", inTreatment: 24, pending: 2, note: "מאז 8 בספטמבר" },
+    { label: "אוקטובר", inTreatment: 35, pending: 4, note: "" },
+    { label: "נובמבר", inTreatment: 18, pending: 9, note: "" },
+    { label: "דצמבר", inTreatment: 0, pending: 4, note: "1 בדצמבר" }
   ],
   topStreets: [
     { street: "אלברט איינשטיין", count: 6 },
-    { street: "דיזראעלי", count: 5 },
-    { street: "צמרות", count: 3 },
+    { street: "דיזראעלי", count: 3 },
     { street: "דקר", count: 3 },
-    { street: "שבט זבולון", count: 3 },
-    { street: "יערות הכרמל", count: 3 },
-    { street: "התקווה", count: 3 }
+    { street: "יערות הכרמל", count: 3 }
   ],
-  topStreetsNote: "ועוד 19 רחובות עם 2 פניות · הפניות פרוסות על 83 רחובות",
-  // Open requests per hotspot street (call-center list, 17/11/2026).
+  topStreetsNote: "ועוד 13 רחובות עם 2 פניות · הפניות פרוסות על 72 רחובות",
   // One point on each hotspot street (OpenStreetMap / Nominatim). It marks the
   // street, not a specific address. "area" is the OSM neighbourhood, used for search.
   streetLocations: {
@@ -882,11 +880,12 @@ var abandonedVehiclesReport = {
     "זלמן ארן": { lat: 31.952383, lng: 34.887543, area: "" },
     "יער אמציה": { lat: 31.94575, lng: 34.911369, area: "נופי בן שמן" }
   },
+  // Open requests per hotspot street (call-center list, 01/12/2026).
   requestCounts: {
-    "רגבים": 2, "צמרות": 3, "יערות הכרמל": 3, "תלמים": 1,
-    "שבט זבולון": 3, "שבט יהודה": 2, "דקר": 3, "ארלוזורוב": 2, "דוד המלך": 1,
-    "אלברט איינשטיין": 6, "סן מרטין": 2, "זלמן ארן": 1, "יער אמציה": 2,
-    "דיזראעלי": 5, "התקווה": 3
+    "רגבים": 1, "צמרות": 2, "יערות הכרמל": 3, "תלמים": 2,
+    "שבט זבולון": 2, "שבט יהודה": 1, "דקר": 3, "ארלוזורוב": 2, "דוד המלך": 0,
+    "אלברט איינשטיין": 6, "סן מרטין": 1, "זלמן ארן": 1, "יער אמציה": 1,
+    "דיזראעלי": 3, "התקווה": 2
   },
   zones: [
     {
@@ -895,8 +894,8 @@ var abandonedVehiclesReport = {
       share: 35,
       color: "#b42318",
       ink: "#ffffff",
-      chartNote: "צמרות, רגבים, תלמים",
-      hotspots: ["צמרות", "רגבים", "תלמים"]
+      chartNote: "צמרות, תלמים, רגבים",
+      hotspots: ["צמרות", "תלמים", "רגבים"]
     },
     {
       key: "city_center",
@@ -913,8 +912,8 @@ var abandonedVehiclesReport = {
       share: 20,
       color: "#deaa00",
       ink: "#0b0b0b",
-      chartNote: "שבט זבולון, יערות הכרמל, דקר, שבט יהודה, סן מרטין, יער אמציה, זלמן ארן",
-      hotspots: ["שבט זבולון", "יערות הכרמל", "דקר", "שבט יהודה", "סן מרטין", "יער אמציה", "זלמן ארן"]
+      chartNote: "יערות הכרמל, דקר, שבט זבולון, שבט יהודה, סן מרטין, יער אמציה, זלמן ארן",
+      hotspots: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "סן מרטין", "יער אמציה", "זלמן ארן"]
     },
     {
       key: "other",
@@ -950,7 +949,7 @@ var abandonedVehiclesReport = {
     title: "פתרונות מוצעים",
     items: [
       { icon: "🚨", title: "מבצע עירוני מרוכז", text: "מבצע ממוקד במוקדים הבולטים – גני אביב, מרכז העיר והשכונות החדשות – לאיתור, הדבקת התראות ופינוי בפרק זמן קצוב." },
-      { icon: "⏱️", title: "קיצור זמני הטיפול", text: "הגדרת יעד זמן לכל שלב – מפתיחת הפנייה, דרך הדבקת ההתראה ועד הגרירה – והעברה מיידית לטיפול של 48 הפניות שטרם טופלו." },
+      { icon: "⏱️", title: "קיצור זמני הטיפול", text: "הגדרת יעד זמן לכל שלב – מפתיחת הפנייה, דרך הדבקת ההתראה ועד הגרירה – והעברה מיידית לטיפול של 19 הפניות שטרם טופלו." },
       { icon: "🔎", title: "סיורי פיקוח יזומים", text: "סריקה שיטתית של הרחובות המובילים בפניות ותיעוד כל רכב עם תמונה ומיקום, ולא רק תגובה לפניות תושבים." },
       { icon: "🔁", title: "איחוד פניות חוזרות", text: "מעקב אחד לכל רכב לפי מספר הרישוי, כדי למנוע כפילויות ולתעדף רכבים שעומדים זמן רב." },
       { icon: "🪪", title: "איתור בעלים והצלבת נתונים", text: "בירור בעלות מול משרד הרישוי, פנייה ישירה לבעלים ותיאום עם המשטרה ברכבים חשודים, ללא לוחיות או לאחר תאונה." },

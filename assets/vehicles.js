@@ -45,7 +45,8 @@ function vehicleHotspotCount() {
 
 function requestCountLabel(street) {
   var count = (abandonedVehiclesReport.requestCounts || {})[street];
-  if (!count) return '';
+  if (count === undefined) return '';
+  if (count === 0) return 'אין פניות פתוחות';
   return count === 1 ? 'פנייה אחת' : count + ' פניות';
 }
 
@@ -152,7 +153,8 @@ function renderVehiclesMap() {
     zone.hotspots.forEach(function(street) {
       var location = streetLocation(street);
       if (!location) return;
-      var count = (abandonedVehiclesReport.requestCounts || {})[street] || '';
+      var count = (abandonedVehiclesReport.requestCounts || {})[street];
+      if (count === undefined) count = '';
       var countText = requestCountLabel(street);
 
       var icon = L.divIcon({
@@ -676,7 +678,8 @@ function shareVehiclesWhatsApp() {
 
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n` +
     `📥 סה״כ פניות פתוחות: *${report.total.value}* · בטיפול ${report.stats.inTreatment} · טרם עברו לטיפול ${report.stats.pending}\n` +
-    `🗓️ נפתחו בנובמבר: ${report.stats.november} · ⏳ פתוחות מעל 30 יום: ${report.stats.over30Days}\n` +
+    `🏷️ הודבקה התראה וממתינים לפינוי: ${report.stats.stickers} · ✅ נסגרו מאז 17/11: ${report.stats.closedSince}\n` +
+    `⏳ פתוחות מעל 30 יום: ${report.stats.over30Days}\n` +
     `📍 חלוקה לפי אזור: ${zoneSplit}\n` +
     `🚗 עיקר התלונות: ${mainTypes}\n\n` +
     `🎯 *מוקדים בולטים לטיפול:*\n${hotspotLines}\n\n` +
