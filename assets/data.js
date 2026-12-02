@@ -834,15 +834,15 @@ var abandonedVehiclesReport = {
   },
   total: { value: "96", label: "סה״כ פניות פתוחות במערכת", caption: "רכבים נטושים וגרוטאות רכב ברחבי העיר" },
   // Figures below marked "נתוני המוקד" were counted from the municipal call-center
-  // request list of 01/12/2026 (date, status, street and last action only – no
-  // personal details), compared with the list of 17/11/2026.
+  // request list of 01/12/2026 (date, status, street, district and last action
+  // only – no personal details).
   source: "מקור: רשימת פניות המוקד העירוני (גרוטאת רכב / רכב נטוש), נכון ל-1 בדצמבר 2026",
-  stats: { inTreatment: 77, pending: 19, stickers: 76, closedSince: 45, newSince: 20, november: 27, over30Days: 65, over60Days: 26 },
+  stats: { inTreatment: 77, pending: 19, stickers: 76, november: 27, over30Days: 65, over60Days: 26 },
   kpis: [
     { icon: "🛠️", label: "פניות בטיפול", value: "77 (80%)" },
     { icon: "📥", label: "נפתחו במוקד וטרם עברו לטיפול", value: "19 (20%)" },
     { icon: "🏷️", label: "הודבקה התראה על הרכב – ממתינים לפינוי", value: "76 פניות" },
-    { icon: "✅", label: "פניות שנסגרו מאז 17 בנובמבר", value: "45 (ונפתחו 20 חדשות)" },
+    { icon: "🗓️", label: "פניות שנפתחו בחודש נובמבר", value: "27" },
     { icon: "⏳", label: "פניות פתוחות מעל 30 יום", value: "65 (מתוכן 26 מעל 60 יום)" },
     { icon: "🔁", label: "פניות חוזרות בגין אותם רכבים", value: "מספר רב" },
     { icon: "📍", label: "הרבעים עם הכי הרבה פניות", value: "רובע דרומי (26) · רובע מזרחי (25) · מרכז העיר (15)", wide: true }
