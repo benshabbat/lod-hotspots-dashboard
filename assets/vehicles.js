@@ -470,13 +470,17 @@ function buildVehiclesReport() {
   }).join('');
 
   var solutionCards = report.solutions.items.map(function(item, index) {
+    var points = item.points.map(function(point) { return `<li>${escapeHtml(point)}</li>`; }).join('');
     return `<div class="vr-solution">
         <span class="vr-solution-num" aria-hidden="true">${index + 1}</span>
         <div>
-          <strong><span aria-hidden="true">${item.icon}</span> ${escapeHtml(item.title)}</strong>
-          <p>${escapeHtml(item.text)}</p>
+          <strong>${escapeHtml(item.title)}</strong>
+          <ul class="vr-solution-points">${points}</ul>
         </div>
       </div>`;
+  }).join('');
+  var solutionTags = (report.solutions.tags || []).map(function(tag) {
+    return `<span class="vr-solution-tag">${escapeHtml(tag)}</span>`;
   }).join('');
 
   var questions = report.discussionQuestions.map(function(question, index) {
@@ -566,6 +570,7 @@ function buildVehiclesReport() {
 
     <section class="vr-section vr-solutions" data-search-hide>
       ${sectionHead('💡', report.solutions.title, report.solutions.items.length + ' פתרונות')}
+      ${solutionTags ? `<div class="vr-solution-tags">${solutionTags}</div>` : ''}
       <div class="vr-solution-list">${solutionCards}</div>
       <div class="vr-solutions-summary"><strong>לסיכום:</strong> ${escapeHtml(report.solutions.summary)}</div>
     </section>

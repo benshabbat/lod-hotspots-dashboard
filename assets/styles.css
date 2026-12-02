@@ -1404,7 +1404,19 @@
       font-weight: 900;
     }
     .vr-solution strong { display: block; color: #0f172a; font-size: 13px; font-weight: 900; line-height: 1.3; }
-    .vr-solution p { margin-top: 3px; color: #475569; font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+    .vr-solution-points { margin-top: 4px; padding-right: 14px; color: #475569; font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+    .vr-solution-points li + li { margin-top: 3px; }
+    .vr-solution-points li::marker { color: #2563eb; }
+    .vr-solution-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .vr-solution-tag {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #0f2f76;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
     .vr-solutions-summary {
       margin-top: 10px;
       padding: 9px 11px;
