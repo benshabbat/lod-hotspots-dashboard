@@ -35,6 +35,13 @@ function findZoneOfStreet(street) {
   return vehicleZones().find(function(zone) { return zone.hotspots.indexOf(street) !== -1; });
 }
 
+function streetDistrict(street) {
+  var row = (abandonedVehiclesReport.districtBreakdown || []).find(function(item) {
+    return item.streets.indexOf(street) !== -1;
+  });
+  return row ? row.name : '';
+}
+
 function streetLocation(street) {
   return (abandonedVehiclesReport.streetLocations || {})[street] || null;
 }
@@ -175,7 +182,7 @@ function renderVehiclesMap() {
         </div>
         <div class="popup-body">
           <div class="popup-title">${escapeHtml(street)}</div>
-          <div class="popup-loc">📍 ${escapeHtml(zone.name)} · ${zone.share}% מפניות העיר</div>
+          <div class="popup-loc">📍 ${escapeHtml(streetDistrict(street) || zone.name)}</div>
           <div class="popup-desc"><strong>פניות פתוחות ברחוב:</strong> ${escapeHtml(countText || '—')}<br>
             <strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת</div>
           <div class="popup-actions">
@@ -272,7 +279,7 @@ function selectZone(zoneKey, source) {
 function openStreetDrawer(street, zone) {
   var countText = requestCountLabel(street);
   document.getElementById('drawerTitle').textContent = '🚗 ' + street;
-  document.getElementById('drawerLoc').textContent = '📍 ' + zone.name + (countText ? ' · ' + countText + ' פתוחות' : '');
+  document.getElementById('drawerLoc').textContent = '📍 ' + (streetDistrict(street) || zone.name) + (countText ? ' · ' + countText : '');
   document.getElementById('drawerDesc').innerHTML = '<strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת';
   document.getElementById('drawerGmapsBtn').href = streetMapsUrl(street);
   document.getElementById('drawerWazeBtn').href = streetWazeUrl(street);
@@ -289,7 +296,7 @@ function renderVehiclesChips() {
   ];
   mappedVehicleZones().forEach(function(zone) {
     chips.push(`<button class="chip zone-chip" data-filter="zone:${zone.key}" onclick="applyFilter(this, 'zone:${zone.key}')">
-      <span class="chip-dot" style="background:${zone.color};" aria-hidden="true"></span>${escapeHtml(zone.name)} · ${zone.share}%</button>`);
+      <span class="chip-dot" style="background:${zone.color};" aria-hidden="true"></span>${escapeHtml(zone.name)} · ${zone.requests} פניות</button>`);
   });
   document.getElementById('filterChips').innerHTML = chips.join('');
   positionDesktopLegend();
@@ -298,10 +305,11 @@ function renderVehiclesChips() {
 function renderVehiclesLegend() {
   document.getElementById('legendTitle').innerText = 'מקרא – רכבים נטושים';
   var legendHtml = vehicleZones().map(function(zone) {
-    var mapped = zone.hotspots.length > 0;
-    return `<div class="legend-line"><span>${escapeHtml(zone.name)} · ${zone.share}%</span>
-      <div class="legend-icon legend-zone-dot${mapped ? '' : ' is-unmapped'}" style="--zone:${zone.color};"></div></div>`;
+    return `<div class="legend-line"><span>${escapeHtml(zone.name)} · ${zone.requests} פניות</span>
+      <div class="legend-icon legend-zone-dot" style="--zone:${zone.color};"></div></div>`;
   }).join('');
+  legendHtml += `<div class="legend-line"><span>רבעים ללא מוקדים במפה</span>
+      <div class="legend-icon legend-zone-dot is-unmapped" style="--zone:#94a3b8;"></div></div>`;
   legendHtml += '<div class="legend-note">המספר בעיגול = פניות פתוחות ברחוב<br>שמות הרחובות מופיעים בהגדלה</div>';
   document.getElementById('legendItems').innerHTML = legendHtml;
   positionDesktopLegend();
@@ -362,20 +370,27 @@ function buildVehiclesReport() {
       </div>`;
   }).join('');
 
-  var maxZoneShare = Math.max.apply(null, report.zones.map(function(zone) { return zone.share; }));
-  var zoneBars = report.zones.map(function(zone) {
-    var mapped = zone.hotspots.length > 0;
+  // Open requests per district; each bar takes its main district's map color
+  // (gray for districts without hotspot streets on the map).
+  var districtTotal = report.districtBreakdown.reduce(function(sum, item) { return sum + item.count; }, 0);
+  var maxDistrictCount = Math.max.apply(null, report.districtBreakdown.map(function(item) { return item.count; }));
+  var zoneBars = report.districtBreakdown.map(function(item) {
+    var zone = item.group ? findVehicleZone(item.group) : null;
+    var color = zone ? zone.color : '#94a3b8';
+    var percent = Math.round(item.count / districtTotal * 100);
     return barRowHtml({
       className: 'vr-zone-bar',
-      zoneKey: zone.key,
-      label: zone.name,
-      share: zone.share,
-      maxShare: maxZoneShare,
-      color: zone.color,
-      note: zone.chartNote,
-      marker: `<span class="vr-swatch" style="background:${zone.color};" aria-hidden="true"></span>`,
-      tipExtra: mapped ? zone.hotspots.length + ' מוקדים לטיפול · לחיצה למיקוד במפה' : 'פיזור ביתר אזורי העיר',
-      onSelect: mapped ? `selectZone('${zone.key}', 'table')` : null
+      zoneKey: zone ? zone.key : '',
+      label: item.name,
+      share: item.count,
+      maxShare: maxDistrictCount,
+      valueText: item.count + ' (' + percent + '%)',
+      reserve: 74,
+      color: color,
+      note: item.streets.length ? 'מוקדים: ' + item.streets.join(', ') : '',
+      marker: `<span class="vr-swatch" style="background:${color};" aria-hidden="true"></span>`,
+      tipExtra: zone ? 'לחיצה מסננת את המפה ל' + zone.name : 'אין ברובע מוקדים מסומנים במפה',
+      onSelect: zone ? `selectZone('${zone.key}', 'table')` : null
     });
   }).join('');
 
@@ -395,7 +410,7 @@ function buildVehiclesReport() {
   var zoneGroups = report.zones.filter(function(zone) { return zone.hotspots.length; }).map(function(zone) {
     var streets = zone.hotspots.map(function(street) {
       var location = streetLocation(street);
-      var searchText = (street + ' ' + zone.name + ' ' + (location && location.area ? location.area : '')).toLowerCase();
+      var searchText = [street, zone.name, streetDistrict(street), location && location.area ? location.area : ''].join(' ').toLowerCase();
       return `<li class="vr-street" data-zone="${zone.key}" data-street="${escapeHtml(street)}" data-search="${escapeHtml(searchText)}">
           <button type="button" class="vr-street-main" onclick="selectStreet(this.closest('.vr-street').getAttribute('data-street'), 'table')">
             <span class="vr-street-pin" aria-hidden="true">📍</span><span class="vr-street-name">${escapeHtml(street)}</span>
@@ -410,8 +425,8 @@ function buildVehiclesReport() {
     return `<div class="vr-zone-group" data-zone="${zone.key}" style="--zone:${zone.color};">
         <button type="button" class="vr-zone-head" onclick="selectZone('${zone.key}', 'table')">
           <span class="vr-swatch" style="background:${zone.color};" aria-hidden="true"></span>
-          <strong>${escapeHtml(zone.name)}</strong>
-          <span class="vr-zone-meta">${zone.share}% מהפניות · ${zone.hotspots.length} מוקדים</span>
+          <strong>${escapeHtml(zone.fullName || zone.name)}</strong>
+          <span class="vr-zone-meta">${zone.requests} פניות · ${zone.hotspots.length} מוקדים</span>
         </button>
         <ul class="vr-street-list">${streets}</ul>
       </div>`;
@@ -507,8 +522,8 @@ function buildVehiclesReport() {
     </section>
 
     <section class="vr-section" data-search-hide>
-      ${sectionHead('🗺️', 'חלוקת מוקדי הפניות', 'גרף 1')}
-      <p class="vr-section-sub">שיעור מסך הפניות לפי אזור בעיר · לחיצה על אזור ממקדת את המפה</p>
+      ${sectionHead('🗺️', 'חלוקת הפניות לפי רובע', 'נתוני המוקד')}
+      <p class="vr-section-sub">פניות פתוחות בכל רובע · לחיצה על רובע מסננת את המפה לרחובות המוקד שבו</p>
       <div class="vr-bars">${zoneBars}</div>
     </section>
 
@@ -668,7 +683,7 @@ function initVehiclesTooltip() {
 
 function shareVehiclesWhatsApp() {
   var report = abandonedVehiclesReport;
-  var zoneSplit = report.zones.map(function(zone) { return zone.name + ' ' + zone.share + '%'; }).join(' · ');
+  var zoneSplit = report.districtBreakdown.slice(0, 4).map(function(item) { return item.name + ' ' + item.count; }).join(' · ');
   var mainTypes = report.complaintTypes.slice(0, 2).map(function(type) {
     return type.label + ' (' + type.share + '%)';
   }).join(', ');
@@ -680,7 +695,7 @@ function shareVehiclesWhatsApp() {
     `📥 סה״כ פניות פתוחות: *${report.total.value}* · בטיפול ${report.stats.inTreatment} · טרם עברו לטיפול ${report.stats.pending}\n` +
     `🏷️ הודבקה התראה וממתינים לפינוי: ${report.stats.stickers} · ✅ נסגרו מאז 17/11: ${report.stats.closedSince}\n` +
     `⏳ פתוחות מעל 30 יום: ${report.stats.over30Days}\n` +
-    `📍 חלוקה לפי אזור: ${zoneSplit}\n` +
+    `📍 פניות לפי רובע: ${zoneSplit}\n` +
     `🚗 עיקר התלונות: ${mainTypes}\n\n` +
     `🎯 *מוקדים בולטים לטיפול:*\n${hotspotLines}\n\n` +
     `📌 ${report.summary}\n\n` +

@@ -820,7 +820,7 @@ var abandonedVehiclesReport = {
   subtitle: "תמונת מצב עירונית · נכון ל-1 בדצמבר 2026",
   sidebarTitle: "🚗 רכבים נטושים וגרוטאות",
   sidebarHint: "לחיצה על אזור או מוקד ממקדת את המפה · ניווט לכל רחוב לפי כתובת",
-  searchPlaceholder: "חיפוש רחוב או שכונה (רגבים, דקר, סן מרטין)...",
+  searchPlaceholder: "חיפוש רחוב, רובע או שכונה (רגבים, דקר, רובע מזרחי)...",
   hazard: {
     title: "מפגע רכבים נטושים",
     lead: "רכבים נטושים מהווים מפגע במספר היבטים מרכזיים:",
@@ -845,7 +845,7 @@ var abandonedVehiclesReport = {
     { icon: "✅", label: "פניות שנסגרו מאז 17 בנובמבר", value: "45 (ונפתחו 20 חדשות)" },
     { icon: "⏳", label: "פניות פתוחות מעל 30 יום", value: "65 (מתוכן 26 מעל 60 יום)" },
     { icon: "🔁", label: "פניות חוזרות בגין אותם רכבים", value: "מספר רב" },
-    { icon: "📍", label: "שכונות עם ריכוז פניות גבוה", value: "גני אביב · מרכז העיר · השכונות החדשות", wide: true }
+    { icon: "📍", label: "הרבעים עם הכי הרבה פניות", value: "רובע דרומי (26) · רובע מזרחי (25) · מרכז העיר (15)", wide: true }
   ],
   // Open requests by the month they were opened, split by status (sums to 96).
   monthly: [
@@ -887,42 +887,49 @@ var abandonedVehiclesReport = {
     "אלברט איינשטיין": 6, "סן מרטין": 1, "זלמן ארן": 1, "יער אמציה": 1,
     "דיזראעלי": 3, "התקווה": 2
   },
+  // Open requests per municipal district ("רובע" column of the 01/12/2026 list).
+  // "group" ties a district to its main district on the map; "streets" are the
+  // hotspot streets in it (דוד המלך has no open request; its district follows
+  // its neighbour ארלוזורוב).
+  districtBreakdown: [
+    { name: "רובע דרומי", count: 26, group: "south", streets: ["אלברט איינשטיין", "דיזראעלי", "התקווה", "זלמן ארן"] },
+    { name: "רובע מזרחי", count: 25, group: "east", streets: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "יער אמציה"] },
+    { name: "רובע מזרחי – מרכז העיר", count: 15, group: "east", streets: ["סן מרטין"] },
+    { name: "רובע דרומי – התחדשות עירונית", count: 10, group: "south", streets: ["ארלוזורוב", "דוד המלך"] },
+    { name: "עיר עתיקה", count: 10, group: null, streets: [] },
+    { name: "גני אביב", count: 5, group: "ganei_aviv", streets: ["צמרות", "תלמים", "רגבים"] },
+    { name: "ללא שיוך לרובע", count: 4, group: null, streets: [] },
+    { name: "אזור תעשייה ואלישיב", count: 1, group: null, streets: [] }
+  ],
+  // Map groups: the main districts that have hotspot streets (sub-districts included).
+  // Colors are the first three categorical slots, which stay distinct on a map.
   zones: [
+    {
+      key: "east",
+      name: "רובע מזרחי",
+      fullName: "רובע מזרחי (כולל מרכז העיר)",
+      requests: 40,
+      color: "#257de0",
+      ink: "#ffffff",
+      hotspots: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "סן מרטין", "יער אמציה"]
+    },
+    {
+      key: "south",
+      name: "רובע דרומי",
+      fullName: "רובע דרומי (כולל התחדשות עירונית)",
+      requests: 36,
+      color: "#f47230",
+      ink: "#ffffff",
+      hotspots: ["אלברט איינשטיין", "דיזראעלי", "התקווה", "ארלוזורוב", "זלמן ארן", "דוד המלך"]
+    },
     {
       key: "ganei_aviv",
       name: "גני אביב",
-      share: 35,
-      color: "#b42318",
+      fullName: "גני אביב",
+      requests: 5,
+      color: "#00b894",
       ink: "#ffffff",
-      chartNote: "צמרות, תלמים, רגבים",
       hotspots: ["צמרות", "תלמים", "רגבים"]
-    },
-    {
-      key: "city_center",
-      name: "מרכז העיר",
-      share: 30,
-      color: "#e8641c",
-      ink: "#ffffff",
-      chartNote: "אלברט איינשטיין, דיזראעלי, התקווה, ארלוזורוב, דוד המלך",
-      hotspots: ["אלברט איינשטיין", "דיזראעלי", "התקווה", "ארלוזורוב", "דוד המלך"]
-    },
-    {
-      key: "new_neighborhoods",
-      name: "שכונות חדשות",
-      share: 20,
-      color: "#deaa00",
-      ink: "#0b0b0b",
-      chartNote: "יערות הכרמל, דקר, שבט זבולון, שבט יהודה, סן מרטין, יער אמציה, זלמן ארן",
-      hotspots: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "סן מרטין", "יער אמציה", "זלמן ארן"]
-    },
-    {
-      key: "other",
-      name: "יתר אזורי העיר",
-      share: 15,
-      color: "#008a17",
-      ink: "#ffffff",
-      chartNote: "",
-      hotspots: []
     }
   ],
   complaintTypes: [
@@ -938,8 +945,8 @@ var abandonedVehiclesReport = {
     "האם נדרש מבצע עירוני מרוכז לאיתור ופינוי גרוטאות רכב?"
   ],
   controlBoard: [
-    { metric: "סה״כ פניות פתוחות", value: "121" },
-    { metric: "שכונות בריכוז גבוה", value: "גני אביב, מרכז העיר" },
+    { metric: "סה״כ פניות פתוחות", value: "96" },
+    { metric: "רבעים בריכוז גבוה", value: "רובע דרומי, רובע מזרחי" },
     { metric: "פניות חוזרות", value: "גבוה", flagged: true },
     { metric: "תלונות על מצוקת חניה", value: "משמעותיות", flagged: true },
     { metric: "רכבים המדווחים מעל 6 חודשים", value: "עשרות" },
@@ -948,7 +955,7 @@ var abandonedVehiclesReport = {
   solutions: {
     title: "פתרונות מוצעים",
     items: [
-      { icon: "🚨", title: "מבצע עירוני מרוכז", text: "מבצע ממוקד במוקדים הבולטים – גני אביב, מרכז העיר והשכונות החדשות – לאיתור, הדבקת התראות ופינוי בפרק זמן קצוב." },
+      { icon: "🚨", title: "מבצע עירוני מרוכז", text: "מבצע ממוקד ברבעים עם הכי הרבה פניות – הרובע הדרומי והרובע המזרחי – לאיתור, הדבקת התראות ופינוי בפרק זמן קצוב." },
       { icon: "⏱️", title: "קיצור זמני הטיפול", text: "הגדרת יעד זמן לכל שלב – מפתיחת הפנייה, דרך הדבקת ההתראה ועד הגרירה – והעברה מיידית לטיפול של 19 הפניות שטרם טופלו." },
       { icon: "🔎", title: "סיורי פיקוח יזומים", text: "סריקה שיטתית של הרחובות המובילים בפניות ותיעוד כל רכב עם תמונה ומיקום, ולא רק תגובה לפניות תושבים." },
       { icon: "🔁", title: "איחוד פניות חוזרות", text: "מעקב אחד לכל רכב לפי מספר הרישוי, כדי למנוע כפילויות ולתעדף רכבים שעומדים זמן רב." },
