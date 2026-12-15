@@ -393,13 +393,45 @@ function buildVehiclesReport() {
   var solutionCards = report.solutions.items.map(function(item, index) {
     var points = item.points.map(function(point) { return `<li>${escapeHtml(point)}</li>`; }).join('');
     return `<div class="vr-solution">
-        <span class="vr-solution-num" aria-hidden="true">${index + 1}</span>
+        ${report.solutions.items.length > 1 ? `<span class="vr-solution-num" aria-hidden="true">${index + 1}</span>` : '<span class="vr-solution-icon" aria-hidden="true">📣</span>'}
         <div>
           <strong>${escapeHtml(item.title)}</strong>
           <ul class="vr-solution-points">${points}</ul>
         </div>
       </div>`;
   }).join('');
+  // Closing rules, alert schedule and management recommendation (shown after the cards).
+  var solutionExtras = '';
+  var closing = report.solutions.closingRules;
+  if (closing) {
+    solutionExtras += `<div class="vr-sol-block">
+        <h4>${escapeHtml(closing.title)}</h4>
+        <ul class="vr-rule-list">${closing.items.map(function(item) { return `<li>${escapeHtml(item)}</li>`; }).join('')}</ul>
+      </div>`;
+  }
+  var alerts = report.solutions.alertMechanism;
+  if (alerts) {
+    solutionExtras += `<div class="vr-sol-block">
+        <h4><span aria-hidden="true">⏱️</span> ${escapeHtml(alerts.title)}</h4>
+        <table class="vr-sol-table">
+          <thead><tr>${alerts.columns.map(function(column) { return `<th scope="col">${escapeHtml(column)}</th>`; }).join('')}</tr></thead>
+          <tbody>${alerts.rows.map(function(row) {
+            return `<tr><th scope="row">${escapeHtml(row[0])}</th>${row.slice(1).map(function(cell) { return `<td>${escapeHtml(cell)}</td>`; }).join('')}</tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+  var recommendation = report.solutions.recommendation;
+  if (recommendation) {
+    solutionExtras += `<div class="vr-sol-block vr-recommendation">
+        <h4><span aria-hidden="true">📋</span> ${escapeHtml(recommendation.title)}</h4>
+        <p>${escapeHtml(recommendation.lead)}</p>
+        <ol>${recommendation.items.map(function(item) {
+          return `<li><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.text)}</li>`;
+        }).join('')}</ol>
+      </div>`;
+  }
+
   var solutionTags = (report.solutions.tags || []).map(function(tag) {
     return `<span class="vr-solution-tag">${escapeHtml(tag)}</span>`;
   }).join('');
@@ -447,8 +479,9 @@ function buildVehiclesReport() {
     </section>
 
     <section class="vr-section vr-solutions">
-      ${sectionHead('💡', report.solutions.title, report.solutions.items.length === 1 ? 'פתרון אחד' : report.solutions.items.length + ' פתרונות')}
+      ${sectionHead('💡', report.solutions.title, '')}
       ${solutionTags ? `<div class="vr-solution-tags">${solutionTags}</div>` : ''}
+      ${solutionExtras}
       <div class="vr-solution-list">${solutionCards}</div>
       <div class="vr-solutions-summary"><strong>לסיכום:</strong> ${escapeHtml(report.solutions.summary)}</div>
     </section>
