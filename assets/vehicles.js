@@ -447,7 +447,7 @@ function buildVehiclesReport() {
     </section>
 
     <section class="vr-section vr-solutions">
-      ${sectionHead('💡', report.solutions.title, report.solutions.items.length + ' פתרונות')}
+      ${sectionHead('💡', report.solutions.title, report.solutions.items.length === 1 ? 'פתרון אחד' : report.solutions.items.length + ' פתרונות')}
       ${solutionTags ? `<div class="vr-solution-tags">${solutionTags}</div>` : ''}
       <div class="vr-solution-list">${solutionCards}</div>
       <div class="vr-solutions-summary"><strong>לסיכום:</strong> ${escapeHtml(report.solutions.summary)}</div>
