@@ -737,7 +737,7 @@ function shareVehiclesWhatsApp() {
 
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n` +
     `📥 סה״כ פניות פתוחות: *${report.total.value}* · בטיפול ${report.stats.inTreatment} · טרם עברו לטיפול ${report.stats.pending}\n` +
-    `🏷️ הודבקה התראה וממתינים לפינוי: ${report.stats.stickers} · 🗓️ נפתחו בנובמבר: ${report.stats.november}\n` +
+    `🏷️ הודבקה התראה וממתינים לפינוי: ${report.stats.stickers} · 🗓️ נפתחו בדצמבר (עד 15/12): ${report.stats.december}\n` +
     `⏳ פתוחות מעל 30 יום: ${report.stats.over30Days}\n` +
     `📍 פניות לפי רובע: ${zoneSplit}\n` +
     `🚗 עיקר התלונות: ${mainTypes}\n\n` +
