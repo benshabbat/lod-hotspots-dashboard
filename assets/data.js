@@ -998,7 +998,7 @@ var abandonedVehiclesReport = {
       ]
     },
     recommendation: {
-      title: "המלצה ניהולית",
+      title: "המלצה ניהולית למוקד עירוני (106)",
       lead: "להטמיע במערכת המוקד שלושה כללי בקרה מחייבים:",
       items: [
         { label: "30 יום", text: "תזכורת כתובה ומתועדת לציון." },
