@@ -375,8 +375,8 @@ function buildVehiclesReport() {
     var ratio = (total / maxMonthTotal).toFixed(4);
     function segment(value, className) {
       if (!value) return '';
-      var label = value / maxMonthTotal >= 0.12 ? value : '';
-      return `<span class="vr-seg ${className}" style="flex:${value} 1 0;">${label}</span>`;
+      // Every part shows its number; small parts get a minimum width so it fits.
+      return `<span class="vr-seg ${className}" style="flex:${value} 1 0;">${value}</span>`;
     }
     var detail = month.inTreatment + ' בטיפול · ' + month.pending + ' טרם עברו לטיפול';
     return `<div class="vr-bar-row vr-month-row" tabindex="0"
