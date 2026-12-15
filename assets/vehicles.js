@@ -22,7 +22,7 @@ function vehicleZones() {
   return abandonedVehiclesReport.zones;
 }
 
-// Every street with open requests (and hotspot streets with none), with its
+// Every street with open requests, with its
 // district, map group ("zone"), location and request count.
 var vehicleMapStreetCache = null;
 function vehicleMapStreets() {
@@ -55,26 +55,6 @@ function findVehicleZone(zoneKey) {
   return vehicleZones().find(function(zone) { return zone.key === zoneKey; });
 }
 
-function findZoneOfStreet(street) {
-  var item = findMapStreet(street);
-  if (item) return findVehicleZone(item.zone);
-  return vehicleZones().find(function(zone) { return zone.hotspots.indexOf(street) !== -1; });
-}
-
-function streetDistrict(street) {
-  var item = findMapStreet(street);
-  return item ? item.district : '';
-}
-
-function streetLocation(street) {
-  var item = findMapStreet(street);
-  return item && item.lat ? item : null;
-}
-
-function vehicleHotspotCount() {
-  return vehicleZones().reduce(function(total, zone) { return total + zone.hotspots.length; }, 0);
-}
-
 function countLabel(count) {
   if (count === 0) return 'אין פניות פתוחות';
   return count === 1 ? 'פנייה אחת' : count + ' פניות';
@@ -84,12 +64,6 @@ function streetCountLabel(count) {
   return count === 1 ? 'רחוב אחד' : count + ' רחובות';
 }
 
-function requestCountLabel(street) {
-  var entries = vehicleMapStreets().filter(function(item) { return item.street === street; });
-  if (!entries.length) return '';
-  return countLabel(entries.reduce(function(sum, item) { return sum + item.count; }, 0));
-}
-
 // Pin diameter grows with the street's request count.
 function streetPinSize(count) {
   return Math.min(24 + Math.max(count - 1, 0) * 4, 44);
@@ -97,12 +71,6 @@ function streetPinSize(count) {
 
 function streetMapsUrl(street) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(street + ', לוד');
-}
-
-function findStreetRow(street) {
-  return Array.from(document.querySelectorAll('#vehiclesReport .vr-street')).find(function(row) {
-    return row.getAttribute('data-street') === street;
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -281,11 +249,6 @@ function selectStreet(key, source) {
   if (!vehiclesLayer.hasLayer(marker)) resetVehiclesFilters();
 
   clearActiveRow();
-  var row = findStreetRow(item.street);
-  if (row) {
-    row.classList.add('vr-active');
-    if (source === 'map') row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
   var pinElement = marker.getElement();
   if (pinElement) pinElement.classList.add('selected-pin');
   map.setView(marker.getLatLng(), 16, { animate: true });
@@ -295,19 +258,6 @@ function selectStreet(key, source) {
     if (source === 'table') switchTab('map');
   } else {
     marker.openPopup();
-  }
-}
-
-// Selecting a zone filters the map and the hotspot list to that zone's streets.
-function selectZone(zoneKey, source) {
-  var chip = document.querySelector('.chip[data-filter="zone:' + zoneKey + '"]');
-  if (!chip) return;
-  applyFilter(chip, 'zone:' + zoneKey);
-  var group = document.querySelector('#vehiclesReport .vr-zone-group[data-zone="' + zoneKey + '"]');
-  if (group) group.classList.add('vr-active');
-  if (window.innerWidth <= 992 && source === 'table') {
-    switchTab('map');
-    setTimeout(fitVehiclesView, 150);
   }
 }
 
@@ -387,7 +337,6 @@ function barRowHtml(options) {
 function buildVehiclesReport() {
   var report = abandonedVehiclesReport;
   var container = document.getElementById('vehiclesReport');
-  var hotspotTotal = vehicleHotspotCount();
 
   var kpiTiles = report.kpis.map(function(kpi) {
     return `<div class="vr-kpi${kpi.wide ? ' vr-kpi-wide' : ''}">
@@ -417,30 +366,6 @@ function buildVehiclesReport() {
       marker: `<span class="vr-type-icon" aria-hidden="true">${type.icon}</span>`,
       tipExtra: 'מסך התלונות'
     });
-  }).join('');
-
-  var zoneGroups = report.zones.filter(function(zone) { return zone.hotspots.length; }).map(function(zone) {
-    var streets = zone.hotspots.map(function(street) {
-      var location = streetLocation(street);
-      var searchText = [street, zone.name, streetDistrict(street), location && location.area ? location.area : ''].join(' ').toLowerCase();
-      return `<li class="vr-street" data-zone="${zone.key}" data-street="${escapeHtml(street)}" data-search="${escapeHtml(searchText)}">
-          <button type="button" class="vr-street-main" onclick="selectStreet(this.closest('.vr-street').getAttribute('data-street'), 'table')">
-            <span class="vr-street-pin" aria-hidden="true">📍</span><span class="vr-street-name">${escapeHtml(street)}</span>
-            ${requestCountLabel(street) ? `<span class="vr-street-count">${requestCountLabel(street)}</span>` : ''}
-          </button>
-          <span class="vr-street-links">
-            <a href="${streetMapsUrl(street)}" target="_blank" rel="noopener" class="act-link">📍 Google Maps</a>
-          </span>
-        </li>`;
-    }).join('');
-    return `<div class="vr-zone-group" data-zone="${zone.key}" style="--zone:${zone.color};">
-        <button type="button" class="vr-zone-head" onclick="selectZone('${zone.key}', 'table')">
-          <span class="vr-swatch" style="background:${zone.color};" aria-hidden="true"></span>
-          <strong>${escapeHtml(zone.fullName || zone.name)}</strong>
-          <span class="vr-zone-meta">${zone.requests} פניות · ${zone.hotspots.length} מוקדים</span>
-        </button>
-        <ul class="vr-street-list">${streets}</ul>
-      </div>`;
   }).join('');
 
   // Open requests by opening month, stacked by status (in treatment → not yet handled).
@@ -480,14 +405,14 @@ function buildVehiclesReport() {
   }).join('');
 
   container.innerHTML = `
-    <section class="vr-section vr-hazard" data-search-hide>
+    <section class="vr-section vr-hazard">
       ${sectionHead('⚠️', report.hazard.title, '')}
       <p class="vr-hazard-lead">${escapeHtml(report.hazard.lead)}</p>
       <div class="vr-aspects">${hazardCards}</div>
       <div class="vr-hazard-summary"><strong>לסיכום:</strong> ${escapeHtml(report.hazard.summary)}</div>
     </section>
 
-    <section class="vr-section vr-overview" data-search-hide>
+    <section class="vr-section vr-overview">
       ${sectionHead('📊', 'נתונים כלליים', 'תמונת מצב עירונית')}
       <div class="vr-hero">
         <div class="vr-hero-value">${escapeHtml(report.total.value)}</div>
@@ -500,7 +425,7 @@ function buildVehiclesReport() {
       <p class="vr-source">${escapeHtml(report.source)}</p>
     </section>
 
-    <section class="vr-section" data-search-hide>
+    <section class="vr-section">
       ${sectionHead('📈', 'פניות פתוחות לפי חודש פתיחה', 'נתוני המוקד')}
       <p class="vr-section-sub">הפניות הפתוחות כיום לפי החודש שבו נפתחו ולפי סטטוס הטיפול</p>
       <div class="vr-legend">
@@ -510,24 +435,18 @@ function buildVehiclesReport() {
       <div class="vr-bars">${monthRows}</div>
     </section>
 
-    <section class="vr-section" data-search-hide>
+    <section class="vr-section">
       ${sectionHead('🚘', 'סוגי התלונות', 'גרף 2')}
       <p class="vr-section-sub">שיעור מסך התלונות לפי סוג המפגע</p>
       <div class="vr-bars">${typeBars}</div>
     </section>
 
-    <section class="vr-section vr-hotspots" id="vrHotspots">
-      ${sectionHead('🎯', 'מוקדים בולטים לטיפול', hotspotTotal + ' מוקדים')}
-      <div class="vr-zone-groups">${zoneGroups}</div>
-      <div class="no-results" id="vrNoResults"><span class="no-results-icon">🔎</span><strong>לא נמצאו מוקדים</strong><br>נסו לחפש רחוב או שכונה אחרים</div>
-    </section>
-
-    <section class="vr-summary" data-search-hide>
+    <section class="vr-summary">
       <div class="vr-summary-title"><span aria-hidden="true">📌</span>מסר מסכם</div>
       <p>${escapeHtml(report.summary)}</p>
     </section>
 
-    <section class="vr-section vr-solutions" data-search-hide>
+    <section class="vr-section vr-solutions">
       ${sectionHead('💡', report.solutions.title, report.solutions.items.length + ' פתרונות')}
       ${solutionTags ? `<div class="vr-solution-tags">${solutionTags}</div>` : ''}
       <div class="vr-solution-list">${solutionCards}</div>
@@ -539,31 +458,6 @@ function buildVehiclesReport() {
 function updateVehiclesVisibility(options) {
   var keepView = options && options.keepView;
   var zoneFilter = currentFilter.indexOf('zone:') === 0 ? currentFilter.slice(5) : null;
-  var totalStreets = 0;
-  var visibleStreets = 0;
-  var zonesWithMatches = {};
-
-  document.querySelectorAll('#vehiclesReport .vr-street').forEach(function(street) {
-    var zoneKey = street.getAttribute('data-zone');
-    var show = (!zoneFilter || zoneKey === zoneFilter)
-      && (!currentSearch || street.getAttribute('data-search').includes(currentSearch));
-    street.style.display = show ? '' : 'none';
-    totalStreets += 1;
-    if (show) {
-      visibleStreets += 1;
-      zonesWithMatches[zoneKey] = true;
-    }
-  });
-
-  document.querySelectorAll('#vehiclesReport .vr-zone-group').forEach(function(group) {
-    group.style.display = zonesWithMatches[group.getAttribute('data-zone')] ? '' : 'none';
-  });
-
-  // While searching, the hotspot list is the only section that answers the query.
-  document.querySelectorAll('#vehiclesReport [data-search-hide]').forEach(function(section) {
-    section.style.display = currentSearch ? 'none' : '';
-  });
-
   // The map shows every street with open requests that matches the filter and search.
   var mapRequests = 0;
   var mapStreetNames = {};
@@ -581,11 +475,6 @@ function updateVehiclesVisibility(options) {
   });
 
   var mapStreetsShown = Object.keys(mapStreetNames).length;
-  var noResults = document.getElementById('vrNoResults');
-  noResults.style.display = visibleStreets ? 'none' : 'block';
-  noResults.innerHTML = mapStreetsShown
-    ? '<span class="no-results-icon">🗺️</span><strong>הרחוב אינו ברשימת המוקדים הבולטים</strong><br>הוא מסומן במפה עם מספר הפניות שלו'
-    : '<span class="no-results-icon">🔎</span><strong>לא נמצאו רחובות</strong><br>נסו לחפש רחוב, רובע או שכונה אחרים';
 
   // Requests in scope whose street could not be placed on the map.
   var unplaced = vehicleMapStreets().filter(function(item) {
@@ -597,8 +486,10 @@ function updateVehiclesVisibility(options) {
   var allStreets = new Set(vehicleMapStreets().filter(function(item) { return item.count; })
     .map(function(item) { return item.street; })).size;
   document.getElementById('visibleCounter').innerText = zoneFilter || currentSearch
-    ? 'מציג ' + countLabel(mapRequests) + ' · ' + streetCountLabel(mapStreetsShown)
-      + (unplaced ? ' · ' + unplaced + ' ללא מיקום' : '')
+    ? (mapStreetsShown || unplaced
+      ? 'מציג ' + countLabel(mapRequests) + ' · ' + streetCountLabel(mapStreetsShown)
+        + (unplaced ? ' · ' + unplaced + ' ללא מיקום' : '')
+      : 'לא נמצאו רחובות')
     : report.total.value + ' פניות · ' + streetCountLabel(allStreets);
 
   if (!keepView) fitVehiclesView();
@@ -666,9 +557,6 @@ function shareVehiclesWhatsApp() {
   var mainTypes = report.complaintTypes.slice(0, 2).map(function(type) {
     return type.label + ' (' + type.share + '%)';
   }).join(', ');
-  var hotspotLines = report.zones.filter(function(zone) { return zone.hotspots.length; }).map(function(zone) {
-    return '• *' + zone.name + ':* ' + zone.hotspots.join(', ');
-  }).join('\n');
 
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n` +
     `📥 סה״כ פניות פתוחות: *${report.total.value}* · בטיפול ${report.stats.inTreatment} · טרם עברו לטיפול ${report.stats.pending}\n` +
@@ -676,7 +564,6 @@ function shareVehiclesWhatsApp() {
     `⏳ פתוחות מעל 30 יום: ${report.stats.over30Days}\n` +
     `📍 פניות לפי רובע: ${zoneSplit}\n` +
     `🚗 עיקר התלונות: ${mainTypes}\n\n` +
-    `🎯 *מוקדים בולטים לטיפול:*\n${hotspotLines}\n\n` +
     `📌 ${report.summary}\n\n` +
     `לצפייה בדשבורד: ${window.location.href}`;
   window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');

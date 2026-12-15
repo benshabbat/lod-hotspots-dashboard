@@ -812,14 +812,14 @@ var dashboardYears = {
 // Not related to the Yom Kippur operation; rendered by assets/vehicles.js.
 // Zone colors follow the source report's coding (red → green by share of
 // requests) and were stepped to pass the categorical palette checks.
-// Each hotspot street has one point on the map (see streetLocations); navigation
-// links are built from the street name.
+// Each street with open requests has one point on the map (see mapStreets);
+// navigation links are built from the street name.
 // ---------------------------------------------------------------------------
 var abandonedVehiclesReport = {
   title: "גרוטאות רכב ורכבים נטושים בעיר לוד",
   subtitle: "תמונת מצב עירונית · נכון ל-15 בדצמבר 2026",
   sidebarTitle: "🚗 רכבים נטושים וגרוטאות",
-  sidebarHint: "לחיצה על אזור או מוקד ממקדת את המפה · ניווט לכל רחוב לפי כתובת",
+  sidebarHint: "חיפוש רחוב או רובע מסנן את המפה · לחיצה על סימון מציגה את פרטי הרחוב",
   searchPlaceholder: "חיפוש רחוב, רובע או שכונה (רגבים, דקר, רובע מזרחי)...",
   hazard: {
     title: "מפגע רכבים נטושים",
@@ -854,8 +854,8 @@ var abandonedVehiclesReport = {
     { label: "נובמבר", inTreatment: 14, pending: 7, note: "" },
     { label: "דצמבר", inTreatment: 0, pending: 11, note: "עד 15 בדצמבר" }
   ],
-  // Every street in the 15/12/2026 list with its open-request count and district,
-  // plus hotspot streets with none. One point per street from OpenStreetMap
+  // Every street in the 15/12/2026 list with its open-request count and district.
+  // One point per street from OpenStreetMap
   // (Nominatim): it marks the street, not an address. A street whose requests
   // belong to two districts gets a second point beside the first. "area" is the
   // OSM neighbourhood, used for search; lat null = not found on the map.
@@ -918,24 +918,19 @@ var abandonedVehiclesReport = {
     { street: "שבט זבולון", count: 1, district: "רובע מזרחי", lat: 31.938655, lng: 34.901023, area: "גני איילון" },
     { street: "שדרות ירושלים", count: 1, district: "ללא שיוך לרובע", lat: 31.940869, lng: 34.88765, area: "לוד הצעירה" },
     { street: "שיקמה", count: 1, district: "רובע מזרחי – מרכז העיר", lat: 31.941052, lng: 34.894821, area: "לוד הצעירה" },
-    { street: "שלמה המלך", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.945946, lng: 34.885269, area: "נווה זית" },
-    { street: "התקווה", count: 0, district: "רובע דרומי", lat: 31.944989, lng: 34.879628, area: "נווה זית" },
-    { street: "דוד המלך", count: 0, district: "רובע דרומי – התחדשות עירונית", lat: 31.947434, lng: 34.891054, area: "גבעת הזיתים" },
-    { street: "שבט יהודה", count: 0, district: "רובע מזרחי", lat: 31.937353, lng: 34.896125, area: "גני איילון" },
-    { street: "סן מרטין", count: 0, district: "רובע מזרחי – מרכז העיר", lat: 31.944934, lng: 34.894101, area: "גבעת הזיתים, לוד הצעירה" }
+    { street: "שלמה המלך", count: 1, district: "רובע דרומי – התחדשות עירונית", lat: 31.945946, lng: 34.885269, area: "נווה זית" }
   ],
   // Open requests per municipal district ("רובע" column of the 15/12/2026 list).
   // "group" ties each district to its main district, which sets the map color and
-  // filter of its streets; "streets" are the hotspot streets in it (hotspots with
-  // no open request keep their last district).
+  // filter of its streets.
   districtBreakdown: [
-    { name: "רובע מזרחי", count: 23, group: "east", streets: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "יער אמציה"] },
-    { name: "עיר עתיקה", count: 11, group: "other", streets: [] },
-    { name: "רובע דרומי", count: 11, group: "south", streets: ["אלברט איינשטיין", "דיזראעלי", "התקווה", "זלמן ארן"] },
-    { name: "רובע מזרחי – מרכז העיר", count: 9, group: "east", streets: ["סן מרטין"] },
-    { name: "רובע דרומי – התחדשות עירונית", count: 8, group: "south", streets: ["ארלוזורוב", "דוד המלך"] },
-    { name: "ללא שיוך לרובע", count: 6, group: "other", streets: [] },
-    { name: "גני אביב", count: 5, group: "ganei_aviv", streets: ["צמרות", "תלמים", "רגבים"] }
+    { name: "רובע מזרחי", count: 23, group: "east" },
+    { name: "עיר עתיקה", count: 11, group: "other" },
+    { name: "רובע דרומי", count: 11, group: "south" },
+    { name: "רובע מזרחי – מרכז העיר", count: 9, group: "east" },
+    { name: "רובע דרומי – התחדשות עירונית", count: 8, group: "south" },
+    { name: "ללא שיוך לרובע", count: 6, group: "other" },
+    { name: "גני אביב", count: 5, group: "ganei_aviv" }
   ],
   // Map groups: the main districts (sub-districts included) and, in gray, the
   // remaining districts. The three colors are the first categorical slots.
@@ -943,38 +938,30 @@ var abandonedVehiclesReport = {
     {
       key: "east",
       name: "רובע מזרחי",
-      fullName: "רובע מזרחי (כולל מרכז העיר)",
       requests: 32,
       color: "#257de0",
-      ink: "#ffffff",
-      hotspots: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "סן מרטין", "יער אמציה"]
+      ink: "#ffffff"
     },
     {
       key: "south",
       name: "רובע דרומי",
-      fullName: "רובע דרומי (כולל התחדשות עירונית)",
       requests: 19,
       color: "#f47230",
-      ink: "#ffffff",
-      hotspots: ["אלברט איינשטיין", "דיזראעלי", "התקווה", "ארלוזורוב", "זלמן ארן", "דוד המלך"]
+      ink: "#ffffff"
     },
     {
       key: "ganei_aviv",
       name: "גני אביב",
-      fullName: "גני אביב",
       requests: 5,
       color: "#00b894",
-      ink: "#ffffff",
-      hotspots: ["צמרות", "תלמים", "רגבים"]
+      ink: "#ffffff"
     },
     {
       key: "other",
       name: "רבעים נוספים",
-      fullName: "עיר עתיקה וללא שיוך לרובע",
       requests: 17,
       color: "#8a94a6",
-      ink: "#ffffff",
-      hotspots: []
+      ink: "#ffffff"
     }
   ],
   complaintTypes: [

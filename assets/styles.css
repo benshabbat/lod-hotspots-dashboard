@@ -1279,99 +1279,6 @@
     .vr-stack .vr-seg:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
     .vr-bar-row:hover .vr-seg, .vr-bar-row:focus-visible .vr-seg { filter: brightness(1.08); }
     .vr-bar-aside { margin-right: auto; color: #64748b; font-size: 10.5px; font-weight: 700; }
-    .vr-street-count {
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-size: 10.5px;
-      font-weight: 900;
-      white-space: nowrap;
-    }
-    .vr-street-main.is-static, .vr-zone-head.is-static { cursor: default; }
-    .vr-zone-head.is-static:hover { background: #f8fafc; }
-
-    /* Hotspots grouped by zone */
-    .vr-zone-groups { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .vr-zone-group {
-      border: 1px solid #e1e7f0;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #ffffff;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .vr-zone-group.vr-active {
-      border-color: var(--zone);
-      box-shadow: 0 0 0 2px rgba(37,99,235,0.12), 0 8px 20px rgba(15,23,42,0.1);
-    }
-    .vr-zone-head {
-      position: relative;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 14px 9px 10px;
-      border: 0;
-      border-bottom: 1px solid #edf1f6;
-      background: #f8fafc;
-      font-family: inherit;
-      text-align: right;
-      cursor: pointer;
-    }
-    .vr-zone-head::before {
-      content: '';
-      position: absolute;
-      inset: 0 0 0 auto;
-      width: 4px;
-      background: var(--zone);
-    }
-    .vr-zone-head:hover { background: #f1f5fb; }
-    .vr-zone-head:focus-visible { outline: 2px solid rgba(37,99,235,0.4); outline-offset: -2px; }
-    .vr-zone-head strong { color: #0f172a; font-size: 13px; font-weight: 900; }
-    .vr-zone-meta {
-      margin-right: auto;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #e9eef6;
-      color: #475569;
-      font-size: 10.5px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .vr-street-list { list-style: none; padding: 3px 0; }
-    .vr-street {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 4px 10px 4px 8px;
-      transition: background 0.15s;
-    }
-    .vr-street + .vr-street { border-top: 1px solid #f1f4f9; }
-    .vr-street.vr-active { background: #eef4ff; }
-    .vr-street-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 2px;
-      border: 0;
-      border-radius: 6px;
-      background: none;
-      color: #0f172a;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 800;
-      text-align: right;
-      cursor: pointer;
-    }
-    .vr-street-main:hover .vr-street-name { color: #1d4ed8; }
-    .vr-street-main:focus-visible { outline: 2px solid rgba(37,99,235,0.4); }
-    .vr-street-pin { font-size: 12px; }
-    .vr-street-links { display: flex; gap: 6px; flex-shrink: 0; }
-    .vr-street-links .act-link { margin: 0; padding: 4px 8px; border-radius: 7px; font-size: 10.8px; }
-    .vr-hotspots .no-results { margin-top: 12px; }
 
     /* Proposed solutions */
     .vr-solution-list {
@@ -1687,8 +1594,6 @@
       .vr-section { padding: 12px; }
       .vr-hero { padding: 12px 14px; gap: 13px; }
       .vr-hero-value { font-size: 48px; }
-      .vr-street { flex-wrap: wrap; row-gap: 2px; }
-      .vr-street-links .act-link { min-height: 28px; }
     }
 
     @media (max-width: 360px) {
