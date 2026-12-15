@@ -854,24 +854,6 @@ var abandonedVehiclesReport = {
     { label: "נובמבר", inTreatment: 14, pending: 7, note: "" },
     { label: "דצמבר", inTreatment: 0, pending: 11, note: "עד 15 בדצמבר" }
   ],
-  topStreets: [
-    { street: "דקר", count: 3 },
-    { street: "דב הוז", count: 2 },
-    { street: "יריחו", count: 2 },
-    { street: "רבקה אימנו", count: 2 },
-    { street: "דיזראעלי", count: 2 },
-    { street: "יער עמינדב", count: 2 },
-    { street: "משה רבנו", count: 2 },
-    { street: "תלמים", count: 2 },
-    { street: "ארלוזורוב", count: 2 },
-    { street: "אלברט איינשטיין", count: 2 },
-    { street: "יערות הכרמל", count: 2 },
-    { street: "צמרות", count: 2 },
-    { street: "האלה", count: 2 },
-    { street: "בר אילן", count: 2 },
-    { street: "קק\"ל", count: 2 }
-  ],
-  topStreetsNote: "ועוד 42 רחובות עם פנייה אחת · הפניות פרוסות על 57 רחובות",
   // Every street in the 15/12/2026 list with its open-request count and district,
   // plus hotspot streets with none. One point per street from OpenStreetMap
   // (Nominatim): it marks the street, not an address. A street whose requests

@@ -99,10 +99,6 @@ function streetMapsUrl(street) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(street + ', לוד');
 }
 
-function streetWazeUrl(street) {
-  return 'https://waze.com/ul?q=' + encodeURIComponent(street + ' לוד') + '&navigate=yes';
-}
-
 function findStreetRow(street) {
   return Array.from(document.querySelectorAll('#vehiclesReport .vr-street')).find(function(row) {
     return row.getAttribute('data-street') === street;
@@ -141,6 +137,7 @@ function switchModule(moduleKey) {
     }
     vehicleStreetMarkers = {};
     updateStreetLabels();
+    document.getElementById('drawerWazeBtn').style.display = '';
     switchYear(currentYear);
   }
 
@@ -225,7 +222,6 @@ function renderVehiclesMap() {
           <strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת</div>
         <div class="popup-actions">
           <a href="${streetMapsUrl(street)}" target="_blank" rel="noopener" class="popup-btn">📍 Google Maps</a>
-          <a href="${streetWazeUrl(street)}" target="_blank" rel="noopener" class="popup-btn waze">🚗 Waze</a>
         </div>
       </div>
     `;
@@ -324,7 +320,7 @@ function openStreetDrawer(item, zone) {
   document.getElementById('drawerLoc').textContent = '📍 ' + (item.district || zone.name) + ' · ' + countLabel(item.count);
   document.getElementById('drawerDesc').innerHTML = '<strong>הערה:</strong> הסימון מציין את הרחוב ולא כתובת מסוימת';
   document.getElementById('drawerGmapsBtn').href = streetMapsUrl(street);
-  document.getElementById('drawerWazeBtn').href = streetWazeUrl(street);
+  document.getElementById('drawerWazeBtn').style.display = 'none';
   document.getElementById('mobileDrawer').style.display = 'block';
 }
 
@@ -461,7 +457,6 @@ function buildVehiclesReport() {
           </button>
           <span class="vr-street-links">
             <a href="${streetMapsUrl(street)}" target="_blank" rel="noopener" class="act-link">📍 Google Maps</a>
-            <a href="${streetWazeUrl(street)}" target="_blank" rel="noopener" class="act-link">🚗 Waze</a>
           </span>
         </li>`;
     }).join('');
@@ -495,21 +490,6 @@ function buildVehiclesReport() {
           <span class="vr-bar-value">${total}</span>
         </div>
       </div>`;
-  }).join('');
-
-  var maxStreetCount = Math.max.apply(null, report.topStreets.map(function(item) { return item.count; }));
-  var streetBars = report.topStreets.map(function(item) {
-    return barRowHtml({
-      className: 'vr-street-bar',
-      label: item.street,
-      share: item.count,
-      maxShare: maxStreetCount,
-      valueText: item.count + ' פניות',
-      reserve: 66,
-      color: 'var(--vr-accent)',
-      marker: '<span class="vr-type-icon" aria-hidden="true">📍</span>',
-      tipExtra: 'פניות פתוחות ברחוב'
-    });
   }).join('');
 
   var solutionCards = report.solutions.items.map(function(item, index) {
@@ -567,13 +547,6 @@ function buildVehiclesReport() {
       ${sectionHead('🚘', 'סוגי התלונות', 'גרף 2')}
       <p class="vr-section-sub">שיעור מסך התלונות לפי סוג המפגע</p>
       <div class="vr-bars">${typeBars}</div>
-    </section>
-
-    <section class="vr-section" data-search-hide>
-      ${sectionHead('🏘️', 'רחובות עם הכי הרבה פניות', 'נתוני המוקד')}
-      <p class="vr-section-sub">מספר הפניות הפתוחות בכל רחוב</p>
-      <div class="vr-bars">${streetBars}</div>
-      <p class="vr-chart-foot">${escapeHtml(report.topStreetsNote)}</p>
     </section>
 
     <section class="vr-section vr-hotspots" id="vrHotspots">
