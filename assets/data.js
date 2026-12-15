@@ -925,8 +925,9 @@ var abandonedVehiclesReport = {
     { street: "סן מרטין", count: 0, district: "רובע מזרחי – מרכז העיר", lat: 31.944934, lng: 34.894101, area: "גבעת הזיתים, לוד הצעירה" }
   ],
   // Open requests per municipal district ("רובע" column of the 15/12/2026 list).
-  // "group" ties a district to its main district on the map; "streets" are the
-  // hotspot streets in it (hotspots with no open request keep their last district).
+  // "group" ties each district to its main district, which sets the map color and
+  // filter of its streets; "streets" are the hotspot streets in it (hotspots with
+  // no open request keep their last district).
   districtBreakdown: [
     { name: "רובע מזרחי", count: 23, group: "east", streets: ["יערות הכרמל", "דקר", "שבט זבולון", "שבט יהודה", "יער אמציה"] },
     { name: "עיר עתיקה", count: 11, group: "other", streets: [] },

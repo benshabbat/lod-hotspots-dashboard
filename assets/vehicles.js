@@ -303,11 +303,8 @@ function selectZone(zoneKey, source) {
   var chip = document.querySelector('.chip[data-filter="zone:' + zoneKey + '"]');
   if (!chip) return;
   applyFilter(chip, 'zone:' + zoneKey);
-  document.querySelectorAll('#vehiclesReport [data-zone="' + zoneKey + '"]').forEach(function(element) {
-    if (element.classList.contains('vr-zone-bar') || element.classList.contains('vr-zone-group')) {
-      element.classList.add('vr-active');
-    }
-  });
+  var group = document.querySelector('#vehiclesReport .vr-zone-group[data-zone="' + zoneKey + '"]');
+  if (group) group.classList.add('vr-active');
   if (window.innerWidth <= 992 && source === 'table') {
     switchTab('map');
     setTimeout(fitVehiclesView, 150);
@@ -407,30 +404,6 @@ function buildVehiclesReport() {
         <span class="vr-aspect-icon" aria-hidden="true">${aspect.icon}</span>
         <div><strong>${escapeHtml(aspect.title)}</strong><p>${escapeHtml(aspect.text)}</p></div>
       </div>`;
-  }).join('');
-
-  // Open requests per district; each bar takes its main district's map color
-  // (gray for districts without hotspot streets on the map).
-  var districtTotal = report.districtBreakdown.reduce(function(sum, item) { return sum + item.count; }, 0);
-  var maxDistrictCount = Math.max.apply(null, report.districtBreakdown.map(function(item) { return item.count; }));
-  var zoneBars = report.districtBreakdown.map(function(item) {
-    var zone = item.group ? findVehicleZone(item.group) : null;
-    var color = zone ? zone.color : '#94a3b8';
-    var percent = Math.round(item.count / districtTotal * 100);
-    return barRowHtml({
-      className: 'vr-zone-bar',
-      zoneKey: zone ? zone.key : '',
-      label: item.name,
-      share: item.count,
-      maxShare: maxDistrictCount,
-      valueText: item.count + ' (' + percent + '%)',
-      reserve: 74,
-      color: color,
-      note: item.streets.length ? 'מוקדים: ' + item.streets.join(', ') : '',
-      marker: `<span class="vr-swatch" style="background:${color};" aria-hidden="true"></span>`,
-      tipExtra: zone ? 'לחיצה מסננת את המפה ל' + zone.name : 'אין ברובע מוקדים מסומנים במפה',
-      onSelect: zone ? `selectZone('${zone.key}', 'table')` : null
-    });
   }).join('');
 
   var maxTypeShare = Math.max.apply(null, report.complaintTypes.map(function(type) { return type.share; }));
@@ -538,12 +511,6 @@ function buildVehiclesReport() {
     </section>
 
     <section class="vr-section" data-search-hide>
-      ${sectionHead('🗺️', 'חלוקת הפניות לפי רובע', 'נתוני המוקד')}
-      <p class="vr-section-sub">פניות פתוחות בכל רובע · לחיצה על רובע מסננת את המפה לרחובות המוקד שבו</p>
-      <div class="vr-bars">${zoneBars}</div>
-    </section>
-
-    <section class="vr-section" data-search-hide>
       ${sectionHead('🚘', 'סוגי התלונות', 'גרף 2')}
       <p class="vr-section-sub">שיעור מסך התלונות לפי סוג המפגע</p>
       <div class="vr-bars">${typeBars}</div>
@@ -595,11 +562,6 @@ function updateVehiclesVisibility(options) {
   // While searching, the hotspot list is the only section that answers the query.
   document.querySelectorAll('#vehiclesReport [data-search-hide]').forEach(function(section) {
     section.style.display = currentSearch ? 'none' : '';
-  });
-
-  // A zone filter keeps the city-wide chart but emphasises the selected zone.
-  document.querySelectorAll('#vehiclesReport .vr-zone-bar').forEach(function(row) {
-    row.classList.toggle('is-dimmed', !!zoneFilter && row.getAttribute('data-zone') !== zoneFilter);
   });
 
   // The map shows every street with open requests that matches the filter and search.
