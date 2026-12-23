@@ -508,6 +508,7 @@ function clearSearch() {
 
 function updateVisibility() {
   if (currentModule === 'vehicles') return updateVehiclesVisibility();
+  if (currentModule === 'enforcement') return updateEnforcementVisibility();
   var visibleMarkers = [];
   var visibleCount = 0;
   var visibleReportsCount = 0;
@@ -640,6 +641,7 @@ window.addEventListener('resize', function() {
 
 function shareSummaryWhatsApp() {
   if (currentModule === 'vehicles') return shareVehiclesWhatsApp();
+  if (currentModule === 'enforcement') return shareEnforcementWhatsApp();
   var categoryLines = uniqueCategoryGroups().map(function(category) {
     var locations = category.items.map(function(item) {
       return item.street + (item.case_count > 1 ? ` (${item.case_count} מקרים)` : '');
@@ -655,7 +657,8 @@ function shareSummaryWhatsApp() {
 var requestedYear = new URLSearchParams(window.location.search).get('year');
 switchYear(dashboardYears[requestedYear] ? requestedYear : '2026');
 
-if (new URLSearchParams(window.location.search).get('mode') === 'vehicles') switchModule('vehicles');
+var requestedMode = new URLSearchParams(window.location.search).get('mode');
+if (requestedMode === 'vehicles' || requestedMode === 'enforcement') switchModule(requestedMode);
 
 var requestedView = new URLSearchParams(window.location.search).get('view');
 if (requestedView === 'list' && window.innerWidth <= 992) switchTab('list');

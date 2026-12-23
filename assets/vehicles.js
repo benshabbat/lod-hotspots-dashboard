@@ -6,7 +6,6 @@
 var currentModule = 'kippur';
 var vehiclesLayer = null;
 var vehicleStreetMarkers = {};
-var vehiclesTooltipReady = false;
 var vehiclesZoomListenerReady = false;
 
 // Street names on the map appear from this zoom level (and on hover / selection).
@@ -77,8 +76,10 @@ function streetMapsUrl(street) {
 // Module switching
 // ---------------------------------------------------------------------------
 
+var DASHBOARD_MODULES = ['kippur', 'vehicles', 'enforcement'];
+
 function switchModule(moduleKey) {
-  if (moduleKey !== 'vehicles') moduleKey = 'kippur';
+  if (DASHBOARD_MODULES.indexOf(moduleKey) === -1) moduleKey = 'kippur';
   currentModule = moduleKey;
   currentFilter = 'all';
   currentSearch = '';
@@ -89,32 +90,39 @@ function switchModule(moduleKey) {
   hideVehiclesTooltip();
 
   document.body.classList.toggle('module-vehicles', moduleKey === 'vehicles');
+  document.body.classList.toggle('module-enforcement', moduleKey === 'enforcement');
   document.querySelectorAll('.module-tab').forEach(function(tab) {
     var isActive = tab.getAttribute('data-module') === moduleKey;
     tab.classList.toggle('active', isActive);
     tab.setAttribute('aria-pressed', String(isActive));
   });
 
+  // Leave the area that was shown before.
+  if (vehiclesLayer) {
+    vehiclesLayer.remove();
+    vehiclesLayer = null;
+  }
+  vehicleStreetMarkers = {};
+  updateStreetLabels();
+  leaveEnforcementModule();
+
   if (moduleKey === 'vehicles') {
     removeKippurMarkers();
     enterVehiclesModule();
+  } else if (moduleKey === 'enforcement') {
+    removeKippurMarkers();
+    enterEnforcementModule();
   } else {
-    if (vehiclesLayer) {
-      vehiclesLayer.remove();
-      vehiclesLayer = null;
-    }
-    vehicleStreetMarkers = {};
-    updateStreetLabels();
     document.getElementById('drawerWazeBtn').style.display = '';
     switchYear(currentYear);
   }
 
   var pageUrl = new URL(window.location.href);
-  if (moduleKey === 'vehicles') {
-    pageUrl.searchParams.set('mode', 'vehicles');
-    pageUrl.searchParams.delete('year');
-  } else {
+  if (moduleKey === 'kippur') {
     pageUrl.searchParams.delete('mode');
+  } else {
+    pageUrl.searchParams.set('mode', moduleKey);
+    pageUrl.searchParams.delete('year');
   }
   window.history.replaceState({}, '', pageUrl);
 }
@@ -538,18 +546,18 @@ function hideVehiclesTooltip() {
 }
 
 function initVehiclesTooltip() {
-  if (vehiclesTooltipReady) return;
-  vehiclesTooltipReady = true;
+  attachChartTooltip(document.getElementById('vehiclesReport'));
+}
 
-  var tooltip = document.createElement('div');
-  tooltip.className = 'vr-tooltip';
-  tooltip.id = 'vrTooltip';
-  tooltip.setAttribute('role', 'tooltip');
-  var valueLine = document.createElement('strong');
-  var labelLine = document.createElement('span');
-  var extraLine = document.createElement('em');
-  tooltip.append(valueLine, labelLine, extraLine);
-  document.body.appendChild(tooltip);
+// Hover and keyboard-focus tooltip for elements with data-tip-* attributes.
+function attachChartTooltip(container) {
+  if (!container || container.getAttribute('data-tooltip-ready')) return;
+  container.setAttribute('data-tooltip-ready', 'true');
+
+  var tooltip = document.getElementById('vrTooltip') || createChartTooltip();
+  var valueLine = tooltip.querySelector('strong');
+  var labelLine = tooltip.querySelector('span');
+  var extraLine = tooltip.querySelector('em');
 
   function showFor(target, x, y) {
     valueLine.textContent = target.getAttribute('data-tip-value');
@@ -562,7 +570,6 @@ function initVehiclesTooltip() {
     tooltip.classList.add('visible');
   }
 
-  var container = document.getElementById('vehiclesReport');
   container.addEventListener('pointermove', function(pointerEvent) {
     if (pointerEvent.pointerType === 'touch') return;
     var target = pointerEvent.target.closest('[data-tip-value]');
@@ -578,6 +585,16 @@ function initVehiclesTooltip() {
     showFor(target, rect.left + rect.width / 2, rect.top + 6);
   });
   container.addEventListener('focusout', hideVehiclesTooltip);
+}
+
+function createChartTooltip() {
+  var tooltip = document.createElement('div');
+  tooltip.className = 'vr-tooltip';
+  tooltip.id = 'vrTooltip';
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.append(document.createElement('strong'), document.createElement('span'), document.createElement('em'));
+  document.body.appendChild(tooltip);
+  return tooltip;
 }
 
 // ---------------------------------------------------------------------------

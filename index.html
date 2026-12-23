@@ -43,10 +43,13 @@
     <nav class="module-nav" aria-label="אזורי הדשבורד">
       <div class="module-tabs" role="group">
         <button class="module-tab active" data-module="kippur" aria-pressed="true" onclick="switchModule('kippur')">
-          <span aria-hidden="true">📍</span>מבצע יום הכיפורים
+          <span aria-hidden="true">📍</span><span class="tab-full">מבצע יום הכיפורים</span><span class="tab-short">יום הכיפורים</span>
         </button>
         <button class="module-tab" data-module="vehicles" aria-pressed="false" onclick="switchModule('vehicles')">
-          <span aria-hidden="true">🚗</span>רכבים נטושים וגרוטאות
+          <span aria-hidden="true">🚗</span><span class="tab-full">רכבים נטושים וגרוטאות</span><span class="tab-short">רכבים נטושים</span>
+        </button>
+        <button class="module-tab" data-module="enforcement" aria-pressed="false" onclick="switchModule('enforcement')">
+          <span aria-hidden="true">🚨</span><span class="tab-full">חמ״ל אכיפה – נקודות חמות</span><span class="tab-short">חמ״ל אכיפה</span>
         </button>
       </div>
     </nav>
@@ -93,6 +96,9 @@
 
         <!-- Abandoned vehicles & car scrap report (rendered by assets/vehicles.js) -->
         <div class="tables-scroll-container vehicles-report" id="vehiclesReport"></div>
+
+        <!-- Enforcement HQ – hotspots (rendered by assets/enforcement.js) -->
+        <div class="tables-scroll-container enforcement-report" id="enforcementReport"></div>
       </aside>
 
     </main>
@@ -128,6 +134,7 @@
   </div>
   <script src="assets/data.js"></script>
   <script src="assets/vehicles.js"></script>
+  <script src="assets/enforcement.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
