@@ -5,6 +5,9 @@
 // ---------------------------------------------------------------------------
 
 var ZOOM_TOP_ROWS = 15;
+var ZOOM_PIN_COLOR = '#2563eb';
+var zoomLayer = null;
+var zoomMarkers = [];
 var MONTHS_SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
 var MONTHS_FULL = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 var WEEKDAYS_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -145,6 +148,7 @@ function zoomTopicSearchText(topic) {
   (topic.areas || []).forEach(function(row) { parts.push(row[0]); });
   (topic.streets || []).forEach(function(row) { parts.push(row[0]); });
   (topic.claims || []).forEach(function(claim) { parts.push(claim.place, claim.what); });
+  (topic.mapPoints || []).forEach(function(row) { parts.push(row[0]); });
   return parts.join(' ').toLowerCase();
 }
 
@@ -159,21 +163,143 @@ function enterZoomModule() {
   document.title = 'עיריית לוד | ' + report.title;
 
   renderZoomChips();
-  document.getElementById('legendTitle').innerText = 'מקרא – זום 2026';
-  document.getElementById('legendItems').innerHTML = report.topics.map(function(topic) {
-    return `<div class="legend-line"><span>${escapeHtml(topic.tab)}</span><div class="legend-icon">${topic.icon}</div></div>`;
-  }).join('') + '<div class="legend-note">הנתונים מוצגים בפאנל לפי נושא</div>';
-  positionDesktopLegend();
-
   buildZoomReport();
   attachChartTooltip(document.getElementById('zoomReport'));
+  renderZoomMap();
   updateZoomVisibility();
   document.getElementById('zoomReport').scrollTop = 0;
-  // The data lives in the panel, so phones open on it.
-  if (window.innerWidth <= 992) switchTab('list');
 }
 
-function leaveZoomModule() {}
+function leaveZoomModule() {
+  if (zoomLayer) {
+    zoomLayer.remove();
+    zoomLayer = null;
+  }
+  zoomMarkers = [];
+}
+
+// ---------------------------------------------------------------------------
+// Map: one pin per street (or neighbourhood) for the chosen topic; with every
+// topic shown, one plain pin per street with the topics listed in its popup.
+// Four topics are too many colours to tell apart on a map, so the pins share
+// one colour and show one topic at a time.
+// ---------------------------------------------------------------------------
+
+function zoomTopicPoints(topic) {
+  if (topic.mapPoints) {
+    return topic.mapPoints.map(function(row) {
+      return { name: row[0], count: row[1], lat: row[2], lng: row[3] };
+    });
+  }
+  return topic.claims.filter(function(claim) { return claim.lat; }).map(function(claim) {
+    return { name: claim.place, count: 1, lat: claim.lat, lng: claim.lng, claim: claim };
+  });
+}
+
+function zoomPinIcon(size, text, name) {
+  return L.divIcon({
+    html: `<div class="vehicle-street-pin" style="--zone:${ZOOM_PIN_COLOR}; --zone-ink:#ffffff; --size:${size}px;">
+        <span class="street-pin-dot">${text}</span>
+        <span class="street-pin-label">${escapeHtml(name)}</span>
+      </div>`,
+    className: 'leaflet-incident-div-icon vehicle-street-icon',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2 - 2]
+  });
+}
+
+function zoomPlaceNote(name) {
+  return zoomReport.mapAreas.indexOf(name) !== -1
+    ? 'הסימון במרכז השכונה, לא כתובת מסוימת'
+    : 'הסימון מציין את הרחוב, לא כתובת מסוימת';
+}
+
+function zoomPopupHtml(header, title, body, name) {
+  return `
+    <div class="popup-header vehicle-popup-header" style="--zone:${ZOOM_PIN_COLOR};">
+      <span style="font-weight:900; font-size:12.5px;">${header}</span>
+    </div>
+    <div class="popup-body">
+      <div class="popup-title">${escapeHtml(title)}</div>
+      <div class="popup-desc">${body}</div>
+      <div class="popup-loc">📍 ${escapeHtml(zoomPlaceNote(name))}</div>
+    </div>`;
+}
+
+function claimPopupBody(claim) {
+  return `<strong>${escapeHtml(claim.what)}</strong> · ${escapeHtml(claim.date)}<br>
+    <strong>סכום דרישה:</strong> ${claim.amount ? formatShekels(claim.amount) : 'ללא סכום'}<br>
+    <strong>שלב:</strong> ${escapeHtml(CLAIM_STAGE_SHORT[claim.stage])}
+    ${claim.blocker ? `<br><strong>חסם:</strong> ${escapeHtml(claim.blocker)}` : ''}`;
+}
+
+function addZoomMarker(point, icon, popupHtml, topicKey, searchText) {
+  var marker = L.marker([point.lat, point.lng], { icon: icon, title: point.name, riseOnHover: true, zIndexOffset: point.count * 10 });
+  marker.zmTopic = topicKey;
+  marker.zmSearch = searchText.toLowerCase();
+  marker.bindPopup(popupHtml);
+  zoomMarkers.push(marker);
+}
+
+function renderZoomMap() {
+  if (zoomLayer) zoomLayer.remove();
+  zoomLayer = L.layerGroup().addTo(map);
+  zoomMarkers = [];
+  if (!vehiclesZoomListenerReady) {
+    vehiclesZoomListenerReady = true;
+    map.on('zoomend', updateStreetLabels);
+  }
+
+  // One layer of pins per topic, sized against that topic's busiest street.
+  var byPlace = {};
+  zoomReport.topics.forEach(function(topic) {
+    var points = zoomTopicPoints(topic);
+    var max = Math.max.apply(null, points.map(function(point) { return point.count; })) || 1;
+    points.forEach(function(point) {
+      var size = Math.round(24 + 20 * Math.sqrt(point.count / max));
+      var body = point.claim
+        ? claimPopupBody(point.claim)
+        : `<strong>${escapeHtml(countLabel(point.count))}</strong> ${topic.key === 'noise' ? 'ב-2026' : 'ברשימת 2026'}`;
+      var header = topic.icon + ' ' + escapeHtml(topic.title);
+      addZoomMarker(point, zoomPinIcon(size, point.claim ? '₪' : formatCount(point.count), point.name),
+        zoomPopupHtml(header, point.name, body, point.name), topic.key, point.name + ' ' + topic.title);
+
+      // Group by position: a claim's place and a request's street can be the same point.
+      var key = point.lat.toFixed(5) + ',' + point.lng.toFixed(5);
+      if (!byPlace[key]) byPlace[key] = { name: point.name, lat: point.lat, lng: point.lng, rows: [], names: [] };
+      byPlace[key].names.push(point.name);
+      if (!point.claim && byPlace[key].rows.every(function(row) { return row.claim; })) byPlace[key].name = point.name;
+      byPlace[key].rows.push({ topic: topic, count: point.count, claim: point.claim });
+    });
+  });
+
+  // "All topics": one plain pin per place, listing what was reported there.
+  Object.values(byPlace).forEach(function(place) {
+    var lines = place.rows.map(function(row) {
+      var value = row.claim ? 'תיק דרישה · ' + (row.claim.amount ? formatShekels(row.claim.amount) : 'ללא סכום') : countLabel(row.count);
+      return `${row.topic.icon} ${escapeHtml(row.topic.tab)}: <strong>${escapeHtml(value)}</strong>`;
+    }).join('<br>');
+    var search = place.names.join(' ') + ' ' + place.rows.map(function(row) { return row.topic.title; }).join(' ');
+    addZoomMarker({ name: place.name, lat: place.lat, lng: place.lng, count: place.rows.length },
+      zoomPinIcon(18, '', place.name), zoomPopupHtml('🔍 זום 2026 · ' + place.rows.length + (place.rows.length === 1 ? ' נושא' : ' נושאים'), place.name, lines, place.name),
+      'all', search);
+  });
+  updateStreetLabels();
+}
+
+function renderZoomLegend(topic) {
+  document.getElementById('legendTitle').innerText = 'מקרא – זום 2026';
+  var html = topic
+    ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : 'מספר הפניות ברחוב או בשכונה'}</span>
+        <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; color:#ffffff; border:1px solid ${ZOOM_PIN_COLOR};">${topic.claims ? '₪' : '#'}</div></div>
+       <div class="legend-note">${escapeHtml(topic.mapNote)}</div>`
+    : `<div class="legend-line"><span>רחוב או שכונה עם פניות</span>
+        <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; border:1px solid ${ZOOM_PIN_COLOR};"></div></div>
+       <div class="legend-note">בחרו נושא כדי לראות את מספר הפניות בכל רחוב</div>`;
+  document.getElementById('legendItems').innerHTML = html + '<div class="legend-note">הסימון מציין רחוב או שכונה, לא כתובת מסוימת</div>';
+  positionDesktopLegend();
+}
 
 function renderZoomChips() {
   var topics = zoomReport.topics;
@@ -233,10 +359,30 @@ function updateZoomVisibility() {
   if (summary) summary.style.display = currentSearch ? 'none' : '';
   var empty = document.getElementById('zmNoResults');
   if (empty) empty.style.display = visible ? 'none' : 'block';
-  document.getElementById('visibleCounter').innerText = topicFilter || currentSearch
+  var layerKey = topicFilter || 'all';
+  var shownPins = [];
+  zoomMarkers.forEach(function(marker) {
+    var show = marker.zmTopic === layerKey && (!currentSearch || marker.zmSearch.includes(currentSearch));
+    if (show) {
+      if (!zoomLayer.hasLayer(marker)) marker.addTo(zoomLayer);
+      shownPins.push(marker);
+    } else {
+      zoomLayer.removeLayer(marker);
+    }
+  });
+  renderZoomLegend(topics.find(function(topic) { return topic.key === topicFilter; }));
+
+  var pinsText = shownPins.length === 1 ? 'סימון אחד במפה'
+    : shownPins.length + (topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
+  document.getElementById('visibleCounter').innerText = (topicFilter || currentSearch
     ? 'מציג ' + visible + ' מתוך ' + topics.length + ' נושאים'
-    : topics.length + ' נושאים';
-  fitLodBounds();
+    : topics.length + ' נושאים') + ' · ' + pinsText;
+
+  if (shownPins.length && currentSearch) {
+    map.fitBounds(L.featureGroup(shownPins).getBounds(), { padding: [80, 80], maxZoom: 16 });
+  } else {
+    fitLodBounds();
+  }
 }
 
 function shareZoomWhatsApp() {

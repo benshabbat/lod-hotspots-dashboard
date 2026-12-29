@@ -225,7 +225,7 @@ function renderVehiclesMap() {
 }
 
 function updateStreetLabels() {
-  var showLabels = currentModule === 'vehicles' && map.getZoom() >= VEHICLE_LABEL_MIN_ZOOM;
+  var showLabels = (currentModule === 'vehicles' || currentModule === 'zoom') && map.getZoom() >= VEHICLE_LABEL_MIN_ZOOM;
   map.getContainer().classList.toggle('vr-show-street-labels', showLabels);
 }
 
