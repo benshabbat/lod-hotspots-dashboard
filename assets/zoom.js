@@ -106,6 +106,23 @@ function plainBarsHtml(rows, tipLabel) {
   }).join('');
 }
 
+function reimbursementOutcomesHtml(outcomes) {
+  return outcomes.map(function(item) {
+    var color = item.kind === 'verdict' ? CLAIM_STAGE_COLORS.follow : CLAIM_STAGE_COLORS.progress;
+    var amount = formatShekels(item.amount) + (item.claimed ? ' מתוך ' + formatShekels(item.claimed) : '');
+    return `<article class="en-claim" style="--stage:${color};">
+        <div class="en-claim-head">
+          <strong>${escapeHtml(item.what)}</strong>
+          <span class="en-claim-amount">${amount}</span>
+        </div>
+        <div class="en-claim-meta">
+          <span>📅 ${escapeHtml(item.when)}</span>
+          <span>הוגשה ב${escapeHtml(item.filed)} · ${escapeHtml(item.duration)} עד הסיום</span>
+        </div>
+      </article>`;
+  }).join('');
+}
+
 function demolitionPanelHtml(topic) {
   var d = topic.demolition;
   return `
@@ -122,10 +139,14 @@ function demolitionPanelHtml(topic) {
     ${focusKpisHtml(d.year2025.kpis)}
     <div class="vr-bars">${plainBarsHtml(d.year2025.statuses, 'מתוך 17 הצווים שנחתמו ב-2025')}</div>
     <p class="vr-source">הפילוח מתוך 17 הצווים שנחתמו.</p>
-    <h5 class="en-focus-sub">תביעות החזר הוצאות הריסה · ${escapeHtml(d.reimbursement.asOf)}</h5>
+    <h5 class="en-focus-sub">${escapeHtml(d.reimbursement.title)} · ${escapeHtml(d.reimbursement.asOf)}</h5>
     ${focusKpisHtml(d.reimbursement.kpis)}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(d.reimbursement.finding)}</div>
-    <div class="vr-bars">${plainBarsHtml(d.reimbursement.statuses, 'תיקי החזר הוצאות הריסה')}</div>
+    <h5 class="en-focus-sub">תיקים שהסתיימו ב-2026</h5>
+    <div class="en-claims">${reimbursementOutcomesHtml(d.reimbursement.outcomes)}</div>
+    <h5 class="en-focus-sub">כל התיקים לפי סטטוס</h5>
+    <div class="vr-bars">${plainBarsHtml(d.reimbursement.statuses, 'תיקי השבת הוצאות הריסה')}</div>
+    <p class="vr-source">${escapeHtml(d.reimbursement.statusNote)}</p>
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
@@ -199,7 +220,8 @@ function zoomTopicSearchText(topic) {
     [d.statuses, d.locations, d.year2025.statuses, d.reimbursement.statuses].forEach(function(rows) {
       rows.forEach(function(row) { parts.push(row[0]); });
     });
-    parts.push('הריסה', 'הריסות', 'החזר הוצאות');
+    d.reimbursement.outcomes.forEach(function(item) { parts.push(item.what); });
+    parts.push('הריסה', 'הריסות', 'החזר הוצאות', 'השבת הוצאות', 'תביעה', 'תביעות', 'פסק דין', 'פשרה');
   }
   return parts.join(' ').toLowerCase();
 }
