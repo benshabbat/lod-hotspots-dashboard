@@ -1500,6 +1500,12 @@
     }
 
 
+    /* ===== Zoom 2026 ===== */
+    .zoom-report { display: none; }
+    body.module-zoom .zoom-report { display: flex; }
+    body.module-zoom #tablesContainer { display: none; }
+    body.module-zoom .year-switcher { display: none; }
+
     /* ===== Enforcement HQ – hotspots ===== */
     .enforcement-report { display: none; }
     body.module-enforcement .enforcement-report { display: flex; }
@@ -1881,6 +1887,13 @@
       .module-tab .tab-full { display: none; }
       .module-tab .tab-short { display: inline; }
       .module-tab { padding: 0 4px; gap: 4px; font-size: 11.5px; }
+    }
+
+    /* Four area tabs on a phone: drop the icons so every name fits. */
+    @media (max-width: 480px) {
+      .module-tabs { gap: 2px; }
+      .module-tab { min-width: 0; padding: 0 3px; }
+      .module-tab > span[aria-hidden="true"] { display: none; }
     }
 
     @media (max-width: 600px) {

@@ -51,6 +51,9 @@
         <button class="module-tab" data-module="enforcement" aria-pressed="false" onclick="switchModule('enforcement')">
           <span aria-hidden="true">🚨</span><span class="tab-full">חמ״ל אכיפה – נקודות חמות</span><span class="tab-short">חמ״ל אכיפה</span>
         </button>
+        <button class="module-tab" data-module="zoom" aria-pressed="false" onclick="switchModule('zoom')">
+          <span aria-hidden="true">🔍</span><span class="tab-full">זום 2026</span><span class="tab-short">זום 2026</span>
+        </button>
       </div>
     </nav>
 
@@ -99,6 +102,9 @@
 
         <!-- Enforcement HQ – hotspots (rendered by assets/enforcement.js) -->
         <div class="tables-scroll-container enforcement-report" id="enforcementReport"></div>
+
+        <!-- Zoom 2026 (rendered by assets/zoom.js) -->
+        <div class="tables-scroll-container zoom-report" id="zoomReport"></div>
       </aside>
 
     </main>
@@ -135,6 +141,7 @@
   <script src="assets/data.js"></script>
   <script src="assets/vehicles.js"></script>
   <script src="assets/enforcement.js"></script>
+  <script src="assets/zoom.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

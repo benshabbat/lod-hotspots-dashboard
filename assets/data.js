@@ -1357,3 +1357,14 @@ var enforcementReport = {
     }
   ]
 };
+
+// Zoom 2026 – a separate area, built like the enforcement HQ; content to come.
+const zoomReport = {
+  title: "זום 2026",
+  subtitle: "עיריית לוד · 2026",
+  sidebarTitle: "🔍 זום 2026",
+  sidebarHint: "התוכן של אזור זה בהכנה",
+  searchPlaceholder: "חיפוש בזום 2026...",
+  emptyText: "התוכן של אזור זה יעלה בקרוב.",
+  sections: []
+};

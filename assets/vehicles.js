@@ -76,7 +76,7 @@ function streetMapsUrl(street) {
 // Module switching
 // ---------------------------------------------------------------------------
 
-var DASHBOARD_MODULES = ['kippur', 'vehicles', 'enforcement'];
+var DASHBOARD_MODULES = ['kippur', 'vehicles', 'enforcement', 'zoom'];
 
 function switchModule(moduleKey) {
   if (DASHBOARD_MODULES.indexOf(moduleKey) === -1) moduleKey = 'kippur';
@@ -91,6 +91,7 @@ function switchModule(moduleKey) {
 
   document.body.classList.toggle('module-vehicles', moduleKey === 'vehicles');
   document.body.classList.toggle('module-enforcement', moduleKey === 'enforcement');
+  document.body.classList.toggle('module-zoom', moduleKey === 'zoom');
   document.querySelectorAll('.module-tab').forEach(function(tab) {
     var isActive = tab.getAttribute('data-module') === moduleKey;
     tab.classList.toggle('active', isActive);
@@ -105,6 +106,7 @@ function switchModule(moduleKey) {
   vehicleStreetMarkers = {};
   updateStreetLabels();
   leaveEnforcementModule();
+  leaveZoomModule();
 
   if (moduleKey === 'vehicles') {
     removeKippurMarkers();
@@ -112,6 +114,9 @@ function switchModule(moduleKey) {
   } else if (moduleKey === 'enforcement') {
     removeKippurMarkers();
     enterEnforcementModule();
+  } else if (moduleKey === 'zoom') {
+    removeKippurMarkers();
+    enterZoomModule();
   } else {
     document.getElementById('drawerWazeBtn').style.display = '';
     switchYear(currentYear);
