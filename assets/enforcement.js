@@ -307,7 +307,7 @@ function rankedBarsHtml(rows, label) {
 }
 
 function toggleExtraRows(button) {
-  var section = button.closest('section');
+  var section = button.closest('.en-more-scope') || button.closest('section');
   var expanded = section.classList.toggle('show-all');
   button.textContent = expanded ? 'הצג פחות' : button.getAttribute('data-more');
 }
@@ -363,7 +363,7 @@ function columnsHtml(values, labels, fullLabels, extraClass) {
     var height = value ? Math.max(Math.round(value / max * 96), 3) : 0;
     return `<div class="en-col" tabindex="0" data-tip-value="${formatCount(value)} פניות" data-tip-label="${escapeHtml(fullLabels[index])}"
         aria-label="${escapeHtml(fullLabels[index])}: ${value} פניות">
-        <span class="en-col-value">${value}</span>
+        <span class="en-col-value">${formatCount(value)}</span>
         <span class="en-col-bar" style="height:${height}px;"></span>
         <span class="en-col-label">${escapeHtml(labels[index])}</span>
       </div>`;
@@ -376,8 +376,17 @@ function focusKpisHtml(kpis) {
   }).join('')}</div>`;
 }
 
+// A ranked list with its own "show more" button.
+function rankedListBlock(title, rows, tipLabel) {
+  var extra = Math.max(rows.length - ENFORCEMENT_TOP_ROWS, 0);
+  return `<div class="en-more-scope">
+      <h5 class="en-focus-sub">${escapeHtml(title)}</h5>
+      <div class="vr-bars">${rankedBarsHtml(rows, tipLabel)}</div>
+      ${extra ? `<button type="button" class="en-more" data-more="הצג עוד ${extra}" onclick="toggleExtraRows(this)">הצג עוד ${extra}</button>` : ''}
+    </div>`;
+}
+
 function requestTopicPanelHtml(topic) {
-  var extra = Math.max(topic.areas.length - ENFORCEMENT_TOP_ROWS, 0);
   return `
     <h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>
     ${focusKpisHtml(topic.kpis)}
@@ -387,9 +396,8 @@ function requestTopicPanelHtml(topic) {
       <div><h5 class="en-focus-sub">לפי יום בשבוע</h5>${columnsHtml(topic.weekdays, WEEKDAYS_SHORT, WEEKDAYS_FULL)}</div>
       <div><h5 class="en-focus-sub">לפי שעות היום</h5>${columnsHtml(topic.hours, HOUR_BANDS_SHORT, HOUR_BANDS_FULL, 'en-cols-bands')}</div>
     </div>
-    <h5 class="en-focus-sub">${escapeHtml(topic.areasTitle)}</h5>
-    <div class="vr-bars">${rankedBarsHtml(topic.areas, topic.title + ' · ' + topic.areasTitle)}</div>
-    ${extra ? `<button type="button" class="en-more" data-more="הצג עוד ${extra}" onclick="toggleExtraRows(this)">הצג עוד ${extra}</button>` : ''}
+    ${rankedListBlock(topic.areasTitle, topic.areas, topic.title + ' · ' + topic.areasTitle)}
+    ${topic.streets ? rankedListBlock(topic.streetsTitle, topic.streets, topic.title + ' · ' + topic.streetsTitle) : ''}
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 

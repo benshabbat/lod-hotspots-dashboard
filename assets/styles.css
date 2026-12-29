@@ -1628,6 +1628,7 @@
     .en-bar-value.muted { color: #64748b; font-weight: 800; }
     .en-extra { display: none; }
     section.show-all .en-extra { display: block; }
+    .en-more-scope.show-all .en-extra { display: block; }
     .en-more {
       margin-top: 8px;
       padding: 6px 12px;
