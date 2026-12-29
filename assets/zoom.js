@@ -240,7 +240,7 @@ function leaveZoomModule() {
 function zoomTopicPoints(topic) {
   if (topic.mapPoints) {
     return topic.mapPoints.map(function(row) {
-      return { name: row[0], count: row[1], lat: row[2], lng: row[3] };
+      return { name: row[0], count: row[1], lat: row[2], lng: row[3], statuses: row[4] };
     });
   }
   if (!topic.claims) return [];
@@ -280,6 +280,17 @@ function zoomPopupHtml(header, title, body, name) {
     </div>`;
 }
 
+function demolitionCountLabel(count) {
+  return count === 1 ? 'צו הריסה אחד' : count + ' צווי הריסה';
+}
+
+function demolitionPopupBody(point) {
+  var lines = Object.keys(point.statuses).map(function(status) {
+    return escapeHtml(status) + ': <strong>' + point.statuses[status] + '</strong>';
+  }).join('<br>');
+  return `<strong>${escapeHtml(demolitionCountLabel(point.count))}</strong> ברשימת 2026<br>${lines}`;
+}
+
 function claimPopupBody(claim) {
   return `<strong>${escapeHtml(claim.what)}</strong> · ${escapeHtml(claim.date)}<br>
     <strong>סכום דרישה:</strong> ${claim.amount ? formatShekels(claim.amount) : 'ללא סכום'}<br>
@@ -313,6 +324,8 @@ function renderZoomMap() {
       var size = Math.round(24 + 20 * Math.sqrt(point.count / max));
       var body = point.claim
         ? claimPopupBody(point.claim)
+        : topic.demolition
+        ? demolitionPopupBody(point)
         : `<strong>${escapeHtml(countLabel(point.count))}</strong> ${topic.key === 'noise' ? 'ב-2026' : 'ברשימת 2026'}`;
       var header = topic.icon + ' ' + escapeHtml(topic.title);
       addZoomMarker(point, zoomPinIcon(size, point.claim ? '₪' : formatCount(point.count), point.name),
@@ -323,14 +336,15 @@ function renderZoomMap() {
       if (!byPlace[key]) byPlace[key] = { name: point.name, lat: point.lat, lng: point.lng, rows: [], names: [] };
       byPlace[key].names.push(point.name);
       if (!point.claim && byPlace[key].rows.every(function(row) { return row.claim; })) byPlace[key].name = point.name;
-      byPlace[key].rows.push({ topic: topic, count: point.count, claim: point.claim });
+      byPlace[key].rows.push({ topic: topic, count: point.count, claim: point.claim, demolition: !!topic.demolition });
     });
   });
 
   // "All topics": one plain pin per place, listing what was reported there.
   Object.values(byPlace).forEach(function(place) {
     var lines = place.rows.map(function(row) {
-      var value = row.claim ? 'תיק דרישה · ' + (row.claim.amount ? formatShekels(row.claim.amount) : 'ללא סכום') : countLabel(row.count);
+      var value = row.claim ? 'תיק דרישה · ' + (row.claim.amount ? formatShekels(row.claim.amount) : 'ללא סכום')
+        : row.demolition ? demolitionCountLabel(row.count) : countLabel(row.count);
       return `${row.topic.icon} ${escapeHtml(row.topic.tab)}: <strong>${escapeHtml(value)}</strong>`;
     }).join('<br>');
     var search = place.names.join(' ') + ' ' + place.rows.map(function(row) { return row.topic.title; }).join(' ');
@@ -346,7 +360,7 @@ function renderZoomLegend(topic) {
   var html = topic && !topic.mapNote
     ? `<div class="legend-note">${escapeHtml(topic.tab)} – הנתונים מוצגים בפאנל, ללא סימונים במפה</div>`
     : topic
-    ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : 'מספר הפניות ברחוב או בשכונה'}</span>
+    ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : topic.demolition ? 'מספר צווי ההריסה במקום' : 'מספר הפניות ברחוב או בשכונה'}</span>
         <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; color:#ffffff; border:1px solid ${ZOOM_PIN_COLOR};">${topic.claims ? '₪' : '#'}</div></div>
        <div class="legend-note">${escapeHtml(topic.mapNote)}</div>`
     : `<div class="legend-line"><span>רחוב או שכונה עם פניות</span>
@@ -430,7 +444,8 @@ function updateZoomVisibility() {
 
   var pinsText = !shownPins.length ? 'ללא סימונים במפה'
     : shownPins.length === 1 ? 'סימון אחד במפה'
-    : shownPins.length + (topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
+    : shownPins.length + (topicFilter === 'demolition' ? ' מקומות במפה'
+      : topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
   document.getElementById('visibleCounter').innerText = (topicFilter || currentSearch
     ? 'מציג ' + visible + ' מתוך ' + topics.length + ' נושאים'
     : topics.length + ' נושאים') + ' · ' + pinsText;
