@@ -89,6 +89,51 @@ function requestTopicPanelHtml(topic) {
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
+// Plain bars in the series colour, in the order given (statuses, stages).
+function plainBarsHtml(rows, tipLabel) {
+  var max = Math.max.apply(null, rows.map(function(row) { return row[1]; })) || 1;
+  return rows.map(function(row) {
+    return barRowHtml({
+      label: row[0],
+      share: row[1],
+      maxShare: max,
+      valueText: formatCount(row[1]),
+      reserve: 52,
+      color: 'var(--vr-accent)',
+      marker: '',
+      tipExtra: tipLabel
+    });
+  }).join('');
+}
+
+function demolitionPanelHtml(topic) {
+  var d = topic.demolition;
+  return `
+    ${focusKpisHtml(topic.kpis)}
+    <h5 class="en-focus-sub">צווי 2026 לפי סטטוס</h5>
+    <div class="vr-bars">${plainBarsHtml(d.statuses, 'צווי הריסה 2026')}</div>
+    <p class="vr-source">${escapeHtml(d.statusNote)}</p>
+    <h5 class="en-focus-sub">עלות ההריסות בידי הוועדה</h5>
+    ${focusKpisHtml(d.costs)}
+    <h5 class="en-focus-sub">צווי 2026 לפי מקום</h5>
+    <div class="vr-bars">${plainBarsHtml(d.locations, 'צווי הריסה 2026')}</div>
+    <p class="vr-source">${escapeHtml(d.locationNote)}</p>
+    <h5 class="en-focus-sub">צווי 2025</h5>
+    ${focusKpisHtml(d.year2025.kpis)}
+    <div class="vr-bars">${plainBarsHtml(d.year2025.statuses, 'מתוך 17 הצווים שנחתמו ב-2025')}</div>
+    <p class="vr-source">הפילוח מתוך 17 הצווים שנחתמו.</p>
+    <h5 class="en-focus-sub">תביעות החזר הוצאות הריסה · ${escapeHtml(d.reimbursement.asOf)}</h5>
+    ${focusKpisHtml(d.reimbursement.kpis)}
+    <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(d.reimbursement.finding)}</div>
+    <div class="vr-bars">${plainBarsHtml(d.reimbursement.statuses, 'תיקי החזר הוצאות הריסה')}</div>
+    <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
+}
+
+function topicPanelHtml(topic) {
+  if (topic.demolition) return demolitionPanelHtml(topic);
+  return topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic);
+}
+
 function damagePanelHtml(topic) {
   var stageData = topic.stages.map(function(stage) {
     var claims = topic.claims.filter(function(claim) { return claim.stage === stage.key; });
@@ -149,6 +194,13 @@ function zoomTopicSearchText(topic) {
   (topic.streets || []).forEach(function(row) { parts.push(row[0]); });
   (topic.claims || []).forEach(function(claim) { parts.push(claim.place, claim.what); });
   (topic.mapPoints || []).forEach(function(row) { parts.push(row[0]); });
+  if (topic.demolition) {
+    var d = topic.demolition;
+    [d.statuses, d.locations, d.year2025.statuses, d.reimbursement.statuses].forEach(function(rows) {
+      rows.forEach(function(row) { parts.push(row[0]); });
+    });
+    parts.push('הריסה', 'הריסות', 'החזר הוצאות');
+  }
   return parts.join(' ').toLowerCase();
 }
 
@@ -191,6 +243,7 @@ function zoomTopicPoints(topic) {
       return { name: row[0], count: row[1], lat: row[2], lng: row[3] };
     });
   }
+  if (!topic.claims) return [];
   return topic.claims.filter(function(claim) { return claim.lat; }).map(function(claim) {
     return { name: claim.place, count: 1, lat: claim.lat, lng: claim.lng, claim: claim };
   });
@@ -290,14 +343,17 @@ function renderZoomMap() {
 
 function renderZoomLegend(topic) {
   document.getElementById('legendTitle').innerText = 'מקרא – זום 2026';
-  var html = topic
+  var html = topic && !topic.mapNote
+    ? `<div class="legend-note">${escapeHtml(topic.tab)} – הנתונים מוצגים בפאנל, ללא סימונים במפה</div>`
+    : topic
     ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : 'מספר הפניות ברחוב או בשכונה'}</span>
         <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; color:#ffffff; border:1px solid ${ZOOM_PIN_COLOR};">${topic.claims ? '₪' : '#'}</div></div>
        <div class="legend-note">${escapeHtml(topic.mapNote)}</div>`
     : `<div class="legend-line"><span>רחוב או שכונה עם פניות</span>
         <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; border:1px solid ${ZOOM_PIN_COLOR};"></div></div>
        <div class="legend-note">בחרו נושא כדי לראות את מספר הפניות בכל רחוב</div>`;
-  document.getElementById('legendItems').innerHTML = html + '<div class="legend-note">הסימון מציין רחוב או שכונה, לא כתובת מסוימת</div>';
+  var placeNote = topic && !topic.mapNote ? '' : '<div class="legend-note">הסימון מציין רחוב או שכונה, לא כתובת מסוימת</div>';
+  document.getElementById('legendItems').innerHTML = html + placeNote;
   positionDesktopLegend();
 }
 
@@ -330,7 +386,7 @@ function buildZoomReport() {
   var sections = report.topics.map(function(topic) {
     return `<section class="vr-section en-data zm-topic" id="zm-topic-${topic.key}">
         ${sectionHead(topic.icon, topic.title, topic.kpis[0].value)}
-        ${topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic)}
+        ${topicPanelHtml(topic)}
       </section>`;
   }).join('');
   document.getElementById('zoomReport').innerHTML = `
@@ -372,7 +428,8 @@ function updateZoomVisibility() {
   });
   renderZoomLegend(topics.find(function(topic) { return topic.key === topicFilter; }));
 
-  var pinsText = shownPins.length === 1 ? 'סימון אחד במפה'
+  var pinsText = !shownPins.length ? 'ללא סימונים במפה'
+    : shownPins.length === 1 ? 'סימון אחד במפה'
     : shownPins.length + (topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
   document.getElementById('visibleCounter').innerText = (topicFilter || currentSearch
     ? 'מציג ' + visible + ' מתוך ' + topics.length + ' נושאים'
