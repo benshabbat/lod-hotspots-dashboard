@@ -1235,7 +1235,6 @@ var enforcementReport = {
 };
 
 // Zoom 2026 – topics in focus, a separate area built like the enforcement HQ.
-// Also shown in the enforcement HQ's "topics in focus" section.
 const zoomReport = {
   title: "זום 2026",
   subtitle: "נושאים בפוקוס · נתוני המוקד 2026",
