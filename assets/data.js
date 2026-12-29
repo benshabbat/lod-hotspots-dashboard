@@ -1231,7 +1231,17 @@ var enforcementReport = {
         ["איכות סביבה – השלכת פסולת בניין למרחב הציבורי", 6, 13]
       ]
     }
-  },
+  }
+};
+
+// Zoom 2026 – topics in focus, a separate area built like the enforcement HQ.
+// Also shown in the enforcement HQ's "topics in focus" section.
+const zoomReport = {
+  title: "זום 2026",
+  subtitle: "נושאים בפוקוס · נתוני המוקד 2026",
+  sidebarTitle: "🔍 זום 2026 – לפי נושאים",
+  sidebarHint: "לחיצה על נושא מציגה רק את הנתונים שלו",
+  searchPlaceholder: "חיפוש נושא, שכונה או רחוב (גני איילון, שלמה המלך)...",
   // Topics in focus (2026). Fireworks: the center's charts (months, weekdays, hours,
   // neighbourhoods) for its 78-request list of 28/12/2026. Violence: counted from
   // its 60-request list of 28/12/2026 (date, time and district only). Noise: the
@@ -1239,7 +1249,7 @@ var enforcementReport = {
   // streets). Damage to
   // municipal property: the 24/12/2026 request list (36) and the claims tracking
   // table; people, companies, ID and vehicle numbers and lawyers are left out.
-  focusTopics: [
+  topics: [
     {
       key: "fireworks",
       tab: "חזיז / נפץ / ירי",
@@ -1356,15 +1366,4 @@ var enforcementReport = {
       ]
     }
   ]
-};
-
-// Zoom 2026 – a separate area, built like the enforcement HQ; content to come.
-const zoomReport = {
-  title: "זום 2026",
-  subtitle: "עיריית לוד · 2026",
-  sidebarTitle: "🔍 זום 2026",
-  sidebarHint: "התוכן של אזור זה בהכנה",
-  searchPlaceholder: "חיפוש בזום 2026...",
-  emptyText: "התוכן של אזור זה יעלה בקרוב.",
-  sections: []
 };

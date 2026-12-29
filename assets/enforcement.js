@@ -372,9 +372,13 @@ function rankedListBlock(title, rows, tipLabel) {
     </div>`;
 }
 
-function requestTopicPanelHtml(topic) {
+function topicTitleHtml(topic, withTitle) {
+  return withTitle === false ? '' : `<h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>`;
+}
+
+function requestTopicPanelHtml(topic, withTitle) {
   return `
-    <h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>
+    ${topicTitleHtml(topic, withTitle)}
     ${focusKpisHtml(topic.kpis)}
     <h5 class="en-focus-sub">לפי חודש</h5>
     ${columnsHtml(topic.months, MONTHS_SHORT, MONTHS_FULL)}
@@ -387,7 +391,7 @@ function requestTopicPanelHtml(topic) {
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
-function damagePanelHtml(topic) {
+function damagePanelHtml(topic, withTitle) {
   var stageData = topic.stages.map(function(stage) {
     var claims = topic.claims.filter(function(claim) { return claim.stage === stage.key; });
     return {
@@ -426,7 +430,7 @@ function damagePanelHtml(topic) {
       </article>`;
   }).join('');
   return `
-    <h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>
+    ${topicTitleHtml(topic, withTitle)}
     ${focusKpisHtml(topic.kpis)}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(topic.finding)}</div>
     <h5 class="en-focus-sub">תיקי דרישה לפי שלב</h5>
@@ -439,7 +443,7 @@ function damagePanelHtml(topic) {
 }
 
 function renderFocusPanel() {
-  var topics = enforcementReport.focusTopics || [];
+  var topics = zoomReport.topics;
   var topic = topics.find(function(item) { return item.key === enforcementFocus; }) || topics[0];
   if (!topic) return;
   enforcementFocus = topic.key;
