@@ -8,6 +8,16 @@ var enforcementMarkers = {};
 var enforcementPeriod = 'a';
 var enforcementUnit = 'inspection';
 var ENFORCEMENT_TOP_ROWS = 15;
+var enforcementFocus = 'fireworks';
+var MONTHS_SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
+var MONTHS_FULL = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+var WEEKDAYS_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+var WEEKDAYS_FULL = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
+// Time ranges use a plain hyphen so the numbers keep their order inside Hebrew text.
+var HOUR_BANDS_SHORT = ['בוקר\n05-12', 'צהריים\n12-17', 'ערב\n17-21', 'לילה\n21-05'];
+var HOUR_BANDS_FULL = ['בוקר, 05:00-12:00', 'צהריים, 12:00-17:00', 'ערב, 17:00-21:00', 'לילה, 21:00-05:00'];
+var CLAIM_STAGE_COLORS = { stuck: '#c2410c', progress: '#6a4ce2', follow: '#257de0' };
+var CLAIM_STAGE_SHORT = { stuck: 'לא התקדם', lawsuit: 'הגשת כתב תביעה', letter: 'יצא מכתב דרישה', check: 'בדיקת סטטוס' };
 
 function formatCount(value) {
   return Number(value).toLocaleString('en-US');
@@ -244,6 +254,11 @@ function segmentedControl(name, options, active) {
 }
 
 function setEnforcementOption(name, value) {
+  if (name === 'focus') {
+    enforcementFocus = value;
+    renderFocusPanel();
+    return;
+  }
   if (name === 'period') enforcementPeriod = value;
   if (name === 'unit') enforcementUnit = value;
   renderEnforcementCharts();
@@ -333,6 +348,115 @@ function renderEnforcementCharts() {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Topics in focus: fireworks, violence, damage to municipal property
+// ---------------------------------------------------------------------------
+
+function formatShekels(value) {
+  return '₪' + formatCount(Math.round(value));
+}
+
+// Small column chart; every column carries its number.
+function columnsHtml(values, labels, fullLabels, extraClass) {
+  var max = Math.max.apply(null, values) || 1;
+  return `<div class="en-cols ${extraClass || ''}">${values.map(function(value, index) {
+    var height = value ? Math.max(Math.round(value / max * 96), 3) : 0;
+    return `<div class="en-col" tabindex="0" data-tip-value="${formatCount(value)} פניות" data-tip-label="${escapeHtml(fullLabels[index])}"
+        aria-label="${escapeHtml(fullLabels[index])}: ${value} פניות">
+        <span class="en-col-value">${value}</span>
+        <span class="en-col-bar" style="height:${height}px;"></span>
+        <span class="en-col-label">${escapeHtml(labels[index])}</span>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+function focusKpisHtml(kpis) {
+  return `<div class="en-kpis">${kpis.map(function(kpi) {
+    return `<div class="en-kpi"><strong>${escapeHtml(kpi.value)}</strong><span>${escapeHtml(kpi.label)}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function requestTopicPanelHtml(topic) {
+  var extra = Math.max(topic.areas.length - ENFORCEMENT_TOP_ROWS, 0);
+  return `
+    <h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>
+    ${focusKpisHtml(topic.kpis)}
+    <h5 class="en-focus-sub">לפי חודש</h5>
+    ${columnsHtml(topic.months, MONTHS_SHORT, MONTHS_FULL)}
+    <div class="en-focus-pair">
+      <div><h5 class="en-focus-sub">לפי יום בשבוע</h5>${columnsHtml(topic.weekdays, WEEKDAYS_SHORT, WEEKDAYS_FULL)}</div>
+      <div><h5 class="en-focus-sub">לפי שעות היום</h5>${columnsHtml(topic.hours, HOUR_BANDS_SHORT, HOUR_BANDS_FULL, 'en-cols-bands')}</div>
+    </div>
+    <h5 class="en-focus-sub">${escapeHtml(topic.areasTitle)}</h5>
+    <div class="vr-bars">${rankedBarsHtml(topic.areas, topic.title + ' · ' + topic.areasTitle)}</div>
+    ${extra ? `<button type="button" class="en-more" data-more="הצג עוד ${extra}" onclick="toggleExtraRows(this)">הצג עוד ${extra}</button>` : ''}
+    <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
+}
+
+function damagePanelHtml(topic) {
+  var stageData = topic.stages.map(function(stage) {
+    var claims = topic.claims.filter(function(claim) { return claim.stage === stage.key; });
+    return {
+      stage: stage,
+      count: claims.length,
+      sum: claims.reduce(function(total, claim) { return total + (claim.amount || 0); }, 0)
+    };
+  });
+  var maxCount = Math.max.apply(null, stageData.map(function(item) { return item.count; })) || 1;
+  var stageBars = stageData.map(function(item) {
+    return barRowHtml({
+      label: item.stage.label,
+      share: item.count,
+      maxShare: maxCount,
+      valueText: item.count + ' · ' + formatShekels(item.sum),
+      reserve: 104,
+      color: CLAIM_STAGE_COLORS[item.stage.tone],
+      marker: `<span class="vr-swatch" style="background:${CLAIM_STAGE_COLORS[item.stage.tone]};" aria-hidden="true"></span>`,
+      tipExtra: item.count + ' תיקים בסכום ' + formatShekels(item.sum)
+    });
+  }).join('');
+  var toneOf = {};
+  topic.stages.forEach(function(stage) { toneOf[stage.key] = stage.tone; });
+  var claims = topic.claims.map(function(claim) {
+    var tone = toneOf[claim.stage];
+    return `<article class="en-claim${claim.blocker ? ' has-blocker' : ''}" style="--stage:${CLAIM_STAGE_COLORS[tone]};">
+        <div class="en-claim-head">
+          <strong>${escapeHtml(claim.what)} – ${escapeHtml(claim.place)}</strong>
+          <span class="en-claim-amount">${claim.amount ? formatShekels(claim.amount) : 'ללא סכום'}</span>
+        </div>
+        <div class="en-claim-meta">
+          <span>📅 ${escapeHtml(claim.date)}</span>
+          <span class="en-stage">${escapeHtml(CLAIM_STAGE_SHORT[claim.stage])}</span>
+        </div>
+        ${claim.blocker ? `<div class="en-claim-blocker"><strong>⚠️ חסם:</strong> ${escapeHtml(claim.blocker)}</div>` : ''}
+      </article>`;
+  }).join('');
+  return `
+    <h4 class="en-focus-title">${topic.icon} ${escapeHtml(topic.title)}</h4>
+    ${focusKpisHtml(topic.kpis)}
+    <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(topic.finding)}</div>
+    <h5 class="en-focus-sub">תיקי דרישה לפי שלב</h5>
+    <div class="vr-bars">${stageBars}</div>
+    <h5 class="en-focus-sub">חסמים מרכזיים</h5>
+    <ul class="vr-rule-list en-blockers">${topic.blockers.map(function(text) { return `<li>${escapeHtml(text)}</li>`; }).join('')}</ul>
+    <h5 class="en-focus-sub">התיקים</h5>
+    <div class="en-claims">${claims}</div>
+    <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
+}
+
+function renderFocusPanel() {
+  var topics = enforcementReport.focusTopics || [];
+  var topic = topics.find(function(item) { return item.key === enforcementFocus; }) || topics[0];
+  if (!topic) return;
+  enforcementFocus = topic.key;
+  document.getElementById('enFocusControl').innerHTML = segmentedControl('focus', topics.map(function(item) {
+    return { value: item.key, label: item.icon + ' ' + item.tab + ' · ' + item.kpis[0].value };
+  }), topic.key);
+  var panel = document.getElementById('enFocusPanel');
+  panel.closest('section').classList.remove('show-all');
+  panel.innerHTML = topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic);
+}
+
 function buildEnforcementReport() {
   var report = enforcementReport;
   var routine = report.routine;
@@ -367,6 +491,12 @@ function buildEnforcementReport() {
       <div class="vr-bars" id="enTopicBars"></div>
     </section>
 
+    <section class="vr-section en-data en-focus">
+      ${sectionHead('🎯', 'נושאים בפוקוס – 2026', 'נתוני המוקד')}
+      <div class="en-controls"><div id="enFocusControl"></div></div>
+      <div id="enFocusPanel"></div>
+    </section>
+
     <section class="vr-section en-data">
       ${sectionHead('🏘️', 'פניות פיקוח לפי שכונה', 'נתוני המוקד')}
       <p class="vr-section-sub en-period-note"></p>
@@ -382,6 +512,7 @@ function buildEnforcementReport() {
     </section>
   `;
   renderEnforcementCharts();
+  renderFocusPanel();
 }
 
 // ---------------------------------------------------------------------------

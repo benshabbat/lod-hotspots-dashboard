@@ -1232,6 +1232,95 @@ var enforcementReport = {
       ]
     }
   },
+  // Topics in focus (2026). Fireworks: the center's charts (months, weekdays, hours,
+  // neighbourhoods) for its 78-request list of 28/12/2026. Violence: counted from
+  // its 60-request list of 28/12/2026 (date, time and district only). Damage to
+  // municipal property: the 24/12/2026 request list (36) and the claims tracking
+  // table; people, companies, ID and vehicle numbers and lawyers are left out.
+  focusTopics: [
+    {
+      key: "fireworks",
+      tab: "חזיז / נפץ / ירי",
+      icon: "💥",
+      title: "הפעלת חזיז / נפץ / זיקוק / ירי",
+      source: "רשימת פניות המוקד, נכון ל-28 בדצמבר 2026",
+      kpis: [
+        { value: "78", label: "פניות ב-2026" },
+        { value: "60", label: "בפברואר–מרץ (77%)" },
+        { value: "70", label: "בערב ובלילה, 17:00-05:00 (90%)" }
+      ],
+      months: [2, 36, 24, 1, 3, 2, 0, 1, 2, 1, 4, 2],
+      weekdays: [11, 13, 17, 15, 11, 6, 5],
+      hours: [2, 6, 32, 38],
+      areasTitle: "לפי שכונה",
+      areas: [
+        ["גני יער", 14], ["גני איילון", 13], ["חסכון ג׳", 8], ["ממשלתי", 6], ["רמת אלישיב", 4], ["גני אביב", 4],
+        ["נווה זית", 4], ["גבעת הזיתים", 4], ["נווה ירק", 4], ["נופי בן שמן", 2], ["העיר העתיקה", 2], ["חב״ד", 2],
+        ["נווה נוף", 1], ["רמ״ט", 1], ["עמידר", 1], ["רסקו", 1], ["רמת אשכול", 1], ["לוד הצעירה", 1],
+        ["סביוני לוד", 1], ["נווה אלון – בנה ביתך", 1], ["רכבת – ורדה, נווה שלום ופרדס שניר", 1], ["נאות יצחק", 1]
+      ]
+    },
+    {
+      key: "violence",
+      tab: "אלימות",
+      icon: "👊",
+      title: "אלימות מכל סוג",
+      source: "רשימת פניות המוקד, נכון ל-28 בדצמבר 2026",
+      kpis: [
+        { value: "60", label: "פניות ב-2026" },
+        { value: "22", label: "בצהריים, 12:00-17:00 (37%)" },
+        { value: "10", label: "בחודש מאי – החודש העמוס" }
+      ],
+      months: [4, 4, 2, 4, 10, 6, 9, 5, 2, 5, 7, 2],
+      weekdays: [9, 8, 10, 7, 12, 6, 8],
+      hours: [7, 22, 13, 18],
+      areasTitle: "לפי רובע",
+      areas: [
+        ["רובע מזרחי", 18], ["רובע מזרחי – מרכז העיר", 13], ["רובע דרומי – התחדשות עירונית", 8],
+        ["רובע דרומי", 7], ["ללא שיוך לרובע", 7], ["עיר עתיקה", 5], ["גני אביב", 2]
+      ]
+    },
+    {
+      key: "damage",
+      tab: "נזק לרכוש עירייה",
+      icon: "🏛️",
+      title: "נזק לרכוש עירייה – תביעות כנגד צד ג׳",
+      source: "רשימת פניות המוקד (24 בדצמבר 2026) וטבלת מעקב התביעות",
+      kpis: [
+        { value: "36", label: "פניות שנפתחו במוקד" },
+        { value: "13", label: "תיקים שהגיעו לשלב דרישה" },
+        { value: "₪272,835", label: "סכום הדרישות (12 תיקים)" }
+      ],
+      finding: "פניות רבות שנפתחות במוקד אינן מגיעות כלל לטיפול ולשלב הדרישה.",
+      stages: [
+        { key: "stuck", label: "לא התקדם", tone: "stuck" },
+        { key: "lawsuit", label: "בשלבי הגשת כתב תביעה", tone: "progress" },
+        { key: "letter", label: "יצא מכתב דרישה – נדרש מעקב מול משרד עורכי הדין", tone: "follow" },
+        { key: "check", label: "נדרשת בדיקת סטטוס מול משרד עורכי הדין", tone: "follow" }
+      ],
+      blockers: [
+        "פער בין האומדן לנזק שנראה בתיעוד – 4 תיקים",
+        "קושי בזיהוי המעורבים – תיק אחד",
+        "לא התקבל דוח שריפה ואין שיתוף פעולה – תיק אחד",
+        "מכתב דרישה יצא ללא עדכון מהמשרד – 5 תיקים"
+      ],
+      claims: [
+        { date: "23.06.26", place: "פארק מיני פיץ, שדרות ירושלים", what: "נזק בפארק", amount: 45311, stage: "stuck", blocker: "קושי בזיהוי המעורבים, ופער בין האומדן לנזק שנראה בתיעוד." },
+        { date: "03.08.26", place: "גן נחמה דינה", what: "שריפה", amount: 71690, stage: "stuck", blocker: "לא התקבל דוח שריפה לאיתור בעל הנכס שממנו התפשטה האש; אין שיתוף פעולה." },
+        { date: "27.07.26", place: "כיכר התחזוקה", what: "פגיעה בעמוד תאורה", amount: 22108, stage: "stuck", blocker: "אומדן וחוסר תיעוד רכיבים – קושי להוכיח החלפה הכרחית ולא השבחה." },
+        { date: "05.06.26", place: "רחוב שלמה המלך", what: "פגיעה בעמוד תאורה", amount: 20367, stage: "lawsuit", blocker: "התביעה על החלפה, וקשה להוכיח שהעמוד נפגע באופן מלא." },
+        { date: "30.03.26", place: "השוק העירוני", what: "פגיעה בעמודי בטיחות", amount: 14778, stage: "lawsuit", blocker: "בתמונות נראים 4 עמודים שנפגעו, והאומדן הוגש על 10 עמודים." },
+        { date: "24.06.26", place: "רחוב חטיבת הראל", what: "פגיעה בעמוד תאורה (משאית)", amount: 9910, stage: "lawsuit", blocker: "" },
+        { date: "25.03.26", place: "שלמה המלך פינת פלומניק", what: "נזק לאי תנועה", amount: 2366, stage: "lawsuit", blocker: "" },
+        { date: "10.05.26", place: "נתן שוורץ פינת אלפעל", what: "פגיעה בעמוד תאורה (משאית)", amount: 29966, stage: "letter", blocker: "" },
+        { date: "10.07.26", place: "רחוב כצנלסון", what: "פגיעה בעמוד תאורה", amount: 17884, stage: "letter", blocker: "" },
+        { date: "15.02.26", place: "רחוב הבשור", what: "פגיעה בעמוד תאורה", amount: 13532, stage: "letter", blocker: "" },
+        { date: "03.07.26", place: "שדרות הציונות, הכניסה לעיר", what: "נזק לרכוש עירייה", amount: 8693, stage: "letter", blocker: "" },
+        { date: "18.03.26", place: "כיכר מיכה רייסר פינת לובלין", what: "נזק לאי תנועה", amount: null, stage: "letter", blocker: "" },
+        { date: "17.07.26", place: "רחוב גרטבול", what: "פגיעה בעמוד תאורה", amount: 16230, stage: "check", blocker: "" }
+      ]
+    }
+  ],
   // Inspection requests in 2026 by neighbourhood and by street (top 30 of each chart).
   neighborhoods: {
     a: [
