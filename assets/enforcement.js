@@ -307,8 +307,8 @@ function rankedBarsHtml(rows, label) {
 }
 
 function toggleExtraRows(button) {
-  var section = button.closest('.en-more-scope') || button.closest('section');
-  var expanded = section.classList.toggle('show-all');
+  var scope = button.closest('.en-more-scope');
+  var expanded = scope.classList.toggle('show-all');
   button.textContent = expanded ? 'הצג פחות' : button.getAttribute('data-more');
 }
 
@@ -332,20 +332,6 @@ function renderEnforcementCharts() {
     <div class="en-total change"><span>שינוי</span><strong class="en-delta ${totalChange.cls}">${escapeHtml(totalChange.text)}</strong></div>`;
   document.getElementById('enTopicBars').innerHTML = topicComparisonHtml(rows);
   document.getElementById('enTopicSub').textContent = 'פניות ' + unit.title + ' לפי נושא · ' + period.label + ' · 2026 מול 2025';
-
-  [['neighborhoods', 'enNeighborhoodBars', 'שכונות', 'פניות פיקוח בשכונה'], ['streets', 'enStreetBars', 'רחובות', 'פניות פיקוח ברחוב']].forEach(function(spec) {
-    var list = report[spec[0]][enforcementPeriod];
-    var container = document.getElementById(spec[1]);
-    container.innerHTML = rankedBarsHtml(list, spec[3] + ' · ' + period.label);
-    var section = container.closest('section');
-    section.classList.remove('show-all');
-    var more = section.querySelector('.en-more');
-    var extra = Math.max(list.length - ENFORCEMENT_TOP_ROWS, 0);
-    more.style.display = extra ? '' : 'none';
-    more.setAttribute('data-more', 'הצג עוד ' + extra + ' ' + spec[2]);
-    more.textContent = more.getAttribute('data-more');
-    section.querySelector('.en-period-note').textContent = period.label + ' · 2026';
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -461,7 +447,6 @@ function renderFocusPanel() {
     return { value: item.key, label: item.icon + ' ' + item.tab + ' · ' + item.kpis[0].value };
   }), topic.key);
   var panel = document.getElementById('enFocusPanel');
-  panel.closest('section').classList.remove('show-all');
   panel.innerHTML = topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic);
 }
 
@@ -505,19 +490,6 @@ function buildEnforcementReport() {
       <div id="enFocusPanel"></div>
     </section>
 
-    <section class="vr-section en-data">
-      ${sectionHead('🏘️', 'פניות פיקוח לפי שכונה', 'נתוני המוקד')}
-      <p class="vr-section-sub en-period-note"></p>
-      <div class="vr-bars" id="enNeighborhoodBars"></div>
-      <button type="button" class="en-more" onclick="toggleExtraRows(this)"></button>
-    </section>
-
-    <section class="vr-section en-data">
-      ${sectionHead('📍', 'פניות פיקוח לפי רחוב', 'נתוני המוקד')}
-      <p class="vr-section-sub en-period-note"></p>
-      <div class="vr-bars" id="enStreetBars"></div>
-      <button type="button" class="en-more" onclick="toggleExtraRows(this)"></button>
-    </section>
   `;
   renderEnforcementCharts();
   renderFocusPanel();
