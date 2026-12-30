@@ -1373,13 +1373,54 @@
     .vr-sol-table td { padding: 8px 10px; color: #334155; font-weight: 700; line-height: 1.45; vertical-align: top; }
     .vr-sol-table tbody tr:nth-child(even) { background: #f8fafc; }
     .vr-sol-table tbody tr + tr > * { border-top: 1px solid #edf1f6; }
-    .zm-table-wrap { overflow-x: auto; }
-    .zm-claims-table { font-size: 11.5px; }
-    .zm-claims-table thead th, .zm-claims-table tbody th, .zm-claims-table td, .zm-claims-table tfoot > tr > * { padding: 6px 8px; }
-    .zm-claims-table tbody th { white-space: normal; }
-    .zm-claims-table td small { display: block; margin-top: 2px; color: #64748b; font-size: 10.5px; font-weight: 700; }
+    /* Claims table: a button in the panel opens it in a wide dialog. */
+    .zm-open-table {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; margin-top: 12px; padding: 10px 12px;
+      border: 1px solid #bfdbfe; border-radius: 10px;
+      background: #eff6ff; color: #0f2f76;
+      font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .zm-open-table:hover { background: #dbeafe; }
+    .zm-open-table:focus-visible, .zm-dialog-close:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .zm-dialog {
+      width: min(1100px, 94vw); max-width: none; max-height: 88vh;
+      margin: auto; padding: 0; border: 0; border-radius: 14px;
+      background: #ffffff; color: #0f172a;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.35);
+    }
+    .zm-dialog::backdrop { background: rgba(2, 6, 23, 0.55); }
+    .zm-dialog-box { display: flex; flex-direction: column; max-height: 88vh; }
+    .zm-dialog-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-bottom: 1px solid #e1e7f0;
+    }
+    .zm-dialog-head h3 { font-size: 16px; font-weight: 900; }
+    .zm-dialog-head p { margin-top: 2px; color: #64748b; font-size: 12px; font-weight: 700; }
+    .zm-dialog-close {
+      flex: 0 0 auto; width: 34px; height: 34px;
+      border: 1px solid #e1e7f0; border-radius: 9px; background: #f8fafc;
+      color: #0f172a; font-size: 15px; font-weight: 900; cursor: pointer;
+    }
+    .zm-dialog-close:hover { background: #eef2f7; }
+    .zm-dialog-body { flex: 1 1 auto; overflow: auto; padding: 12px 18px; }
+    .zm-dialog-foot { padding: 8px 18px 14px; color: #64748b; font-size: 11.5px; font-weight: 700; }
+    .zm-claims-table { min-width: 760px; overflow: visible; font-size: 12.5px; }
+    .zm-claims-table thead th { position: sticky; top: 0; z-index: 1; }
+    .zm-claims-table thead th:first-child { border-top-right-radius: 10px; }
+    .zm-claims-table thead th:last-child { border-top-left-radius: 10px; }
+    .zm-claims-table th, .zm-claims-table td { white-space: nowrap; }
+    .zm-scroll-hint { display: none; }
     .zm-claims-table .zm-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .zm-claims-table tfoot > tr > * { border-top: 2px solid #e1e7f0; background: #f1f5f9; color: #0f172a; font-weight: 900; text-align: right; }
+    .zm-claims-table tfoot > tr > * { padding: 8px 10px; border-top: 2px solid #e1e7f0; background: #f1f5f9; color: #0f172a; font-weight: 900; text-align: right; }
+    @media (max-width: 600px) {
+      .zm-dialog { width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0; margin: auto auto 0; }
+      .zm-dialog-box { max-height: 92vh; }
+      .zm-dialog-head, .zm-dialog-body, .zm-dialog-foot { padding-right: 12px; padding-left: 12px; }
+    }
+    @media (max-width: 960px) {
+      .zm-scroll-hint { display: block; margin-bottom: 3px; color: #0f2f76; font-weight: 900; }
+    }
     .vr-recommendation {
       padding: 11px 12px;
       border: 1px solid #bfdbfe;

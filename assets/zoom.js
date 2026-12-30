@@ -106,24 +106,52 @@ function plainBarsHtml(rows, tipLabel) {
   }).join('');
 }
 
+// The claims table opens in a wide dialog: one line per file, every column side by side.
 function reimbursementTableHtml(files) {
   var total = files.reduce(function(sum, file) { return sum + (file.cost || 0); }, 0);
-  var rows = files.map(function(file) {
+  var rows = files.map(function(file, index) {
     return `<tr>
+        <td class="zm-num">${index + 1}</td>
         <th scope="row">${file.mapped ? '<span aria-label="במפה">📍</span> ' : ''}${escapeHtml(file.place)}</th>
         <td class="zm-num">${file.cost ? formatShekels(file.cost) : '–'}</td>
-        <td><strong>${escapeHtml(file.status)}</strong>${file.note ? `<small>${escapeHtml(file.note)}</small>` : ''}</td>
+        <td><strong>${escapeHtml(file.status)}</strong></td>
+        <td>${escapeHtml(file.note || '–')}</td>
         <td class="zm-num">${escapeHtml(file.filed || '–')}</td>
       </tr>`;
   }).join('');
-  return `<div class="zm-table-wrap">
-      <table class="vr-sol-table zm-claims-table">
-        <thead><tr><th scope="col">מקום</th><th scope="col">עלות ההריסה</th><th scope="col">סטטוס</th><th scope="col">הוגשה</th></tr></thead>
-        <tbody>${rows}</tbody>
-        <tfoot><tr><th scope="row">סה״כ ${files.length} תיקים</th><td class="zm-num">${formatShekels(total)}</td><td colspan="2"></td></tr></tfoot>
-      </table>
-    </div>
-    <p class="vr-source">📍 מסומן במפה · "לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל</p>`;
+  return `<table class="vr-sol-table zm-claims-table">
+      <thead><tr><th scope="col">#</th><th scope="col">מקום</th><th scope="col">עלות ההריסה</th><th scope="col">סטטוס</th><th scope="col">פירוט</th><th scope="col">הוגשה</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td></td><th scope="row">סה״כ ${files.length} תיקים</th><td class="zm-num">${formatShekels(total)}</td><td colspan="3"></td></tr></tfoot>
+    </table>`;
+}
+
+function openClaimsTable(button) {
+  var topic = zoomReport.topics.find(function(item) { return item.key === 'claims'; });
+  var dialog = document.getElementById('zmClaimsDialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'zmClaimsDialog';
+    dialog.className = 'zm-dialog';
+    dialog.setAttribute('aria-labelledby', 'zmClaimsDialogTitle');
+    dialog.innerHTML = `<div class="zm-dialog-box">
+        <header class="zm-dialog-head">
+          <div>
+            <h3 id="zmClaimsDialogTitle">${topic.icon} ${escapeHtml(topic.title)} – טבלת התיקים</h3>
+            <p>${topic.reimbursement.files.length} תיקים · ${escapeHtml(topic.reimbursement.asOf)} · ללא פרטים מזהים</p>
+          </div>
+          <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
+        </header>
+        <div class="zm-dialog-body">${reimbursementTableHtml(topic.reimbursement.files)}</div>
+        <p class="zm-dialog-foot"><span class="zm-scroll-hint">↔ גוללים את הטבלה הצידה לשאר העמודות, או מסובבים את הטלפון</span>📍 מסומן במפה · "לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל</p>
+      </div>`;
+    // A click on the backdrop lands on the dialog itself, outside the box.
+    dialog.addEventListener('click', function(event) { if (event.target === dialog) dialog.close(); });
+    document.body.appendChild(dialog);
+  }
+  dialog.zmOpener = button;
+  dialog.onclose = function() { if (dialog.zmOpener) dialog.zmOpener.focus(); };
+  dialog.showModal();
 }
 
 function demolitionPanelHtml(topic) {
@@ -153,8 +181,7 @@ function reimbursementPanelHtml(topic) {
     <h5 class="en-focus-sub">כל התיקים לפי סטטוס · ${escapeHtml(r.asOf)}</h5>
     <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
     <p class="vr-source">${escapeHtml(r.statusNote)}</p>
-    <h5 class="en-focus-sub">טבלת התיקים</h5>
-    ${reimbursementTableHtml(r.files)}
+    <button type="button" class="zm-open-table" onclick="openClaimsTable(this)">📋 פתיחת טבלת התיקים · ${r.files.length} תיקים</button>
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
