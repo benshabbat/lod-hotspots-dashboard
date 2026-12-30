@@ -106,21 +106,24 @@ function plainBarsHtml(rows, tipLabel) {
   }).join('');
 }
 
-function reimbursementOutcomesHtml(outcomes) {
-  return outcomes.map(function(item) {
-    var color = item.kind === 'verdict' ? CLAIM_STAGE_COLORS.follow : CLAIM_STAGE_COLORS.progress;
-    var amount = formatShekels(item.amount) + (item.claimed ? ' מתוך ' + formatShekels(item.claimed) : '');
-    return `<article class="en-claim" style="--stage:${color};">
-        <div class="en-claim-head">
-          <strong>${escapeHtml(item.what)}</strong>
-          <span class="en-claim-amount">${amount}</span>
-        </div>
-        <div class="en-claim-meta">
-          <span>📅 ${escapeHtml(item.when)}</span>
-          <span>הוגשה ב${escapeHtml(item.filed)} · ${escapeHtml(item.duration)} עד הסיום</span>
-        </div>
-      </article>`;
+function reimbursementTableHtml(files) {
+  var total = files.reduce(function(sum, file) { return sum + (file.cost || 0); }, 0);
+  var rows = files.map(function(file) {
+    return `<tr>
+        <th scope="row">${file.mapped ? '<span aria-label="במפה">📍</span> ' : ''}${escapeHtml(file.place)}</th>
+        <td class="zm-num">${file.cost ? formatShekels(file.cost) : '–'}</td>
+        <td><strong>${escapeHtml(file.status)}</strong>${file.note ? `<small>${escapeHtml(file.note)}</small>` : ''}</td>
+        <td class="zm-num">${escapeHtml(file.filed || '–')}</td>
+      </tr>`;
   }).join('');
+  return `<div class="zm-table-wrap">
+      <table class="vr-sol-table zm-claims-table">
+        <thead><tr><th scope="col">מקום</th><th scope="col">עלות ההריסה</th><th scope="col">סטטוס</th><th scope="col">הוגשה</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th scope="row">סה״כ ${files.length} תיקים</th><td class="zm-num">${formatShekels(total)}</td><td colspan="2"></td></tr></tfoot>
+      </table>
+    </div>
+    <p class="vr-source">📍 מסומן במפה · "לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל</p>`;
 }
 
 function demolitionPanelHtml(topic) {
@@ -147,11 +150,11 @@ function reimbursementPanelHtml(topic) {
   return `
     ${focusKpisHtml(topic.kpis)}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(r.finding)}</div>
-    <h5 class="en-focus-sub">${r.outcomes.length} תיקים שהסתיימו ב-2026 · ${escapeHtml(r.asOf)}</h5>
-    <div class="en-claims">${reimbursementOutcomesHtml(r.outcomes)}</div>
-    <h5 class="en-focus-sub">כל התיקים לפי סטטוס</h5>
+    <h5 class="en-focus-sub">כל התיקים לפי סטטוס · ${escapeHtml(r.asOf)}</h5>
     <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
     <p class="vr-source">${escapeHtml(r.statusNote)}</p>
+    <h5 class="en-focus-sub">טבלת התיקים</h5>
+    ${reimbursementTableHtml(r.files)}
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
@@ -230,7 +233,7 @@ function zoomTopicSearchText(topic) {
   }
   if (topic.reimbursement) {
     topic.reimbursement.statuses.forEach(function(row) { parts.push(row[0]); });
-    topic.reimbursement.outcomes.forEach(function(item) { parts.push(item.what); });
+    topic.reimbursement.files.forEach(function(file) { parts.push(file.place, file.status, file.note || ''); });
     parts.push('הריסה', 'החזר הוצאות', 'השבת הוצאות', 'תביעה', 'תביעות', 'פסק דין', 'פשרה');
   }
   return parts.join(' ').toLowerCase();
