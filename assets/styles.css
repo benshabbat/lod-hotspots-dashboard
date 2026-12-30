@@ -1505,7 +1505,7 @@
     body.module-zoom .zoom-report { display: flex; }
     body.module-zoom #tablesContainer { display: none; }
     body.module-zoom .year-switcher { display: none; }
-    .zm-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+    .zm-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
     .zm-tile {
       display: flex;
       flex-direction: column;

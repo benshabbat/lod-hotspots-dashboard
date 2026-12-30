@@ -139,19 +139,25 @@ function demolitionPanelHtml(topic) {
     ${focusKpisHtml(d.year2025.kpis)}
     <div class="vr-bars">${plainBarsHtml(d.year2025.statuses, 'מתוך 17 הצווים שנחתמו ב-2025')}</div>
     <p class="vr-source">הפילוח מתוך 17 הצווים שנחתמו.</p>
-    <h5 class="en-focus-sub">${escapeHtml(d.reimbursement.title)} · ${escapeHtml(d.reimbursement.asOf)}</h5>
-    ${focusKpisHtml(d.reimbursement.kpis)}
-    <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(d.reimbursement.finding)}</div>
-    <h5 class="en-focus-sub">תיקים שהסתיימו ב-2026</h5>
-    <div class="en-claims">${reimbursementOutcomesHtml(d.reimbursement.outcomes)}</div>
+    <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
+}
+
+function reimbursementPanelHtml(topic) {
+  var r = topic.reimbursement;
+  return `
+    ${focusKpisHtml(topic.kpis)}
+    <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(r.finding)}</div>
+    <h5 class="en-focus-sub">${r.outcomes.length} תיקים שהסתיימו ב-2026 · ${escapeHtml(r.asOf)}</h5>
+    <div class="en-claims">${reimbursementOutcomesHtml(r.outcomes)}</div>
     <h5 class="en-focus-sub">כל התיקים לפי סטטוס</h5>
-    <div class="vr-bars">${plainBarsHtml(d.reimbursement.statuses, 'תיקי השבת הוצאות הריסה')}</div>
-    <p class="vr-source">${escapeHtml(d.reimbursement.statusNote)}</p>
+    <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
+    <p class="vr-source">${escapeHtml(r.statusNote)}</p>
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
 function topicPanelHtml(topic) {
   if (topic.demolition) return demolitionPanelHtml(topic);
+  if (topic.reimbursement) return reimbursementPanelHtml(topic);
   return topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic);
 }
 
@@ -217,11 +223,15 @@ function zoomTopicSearchText(topic) {
   (topic.mapPoints || []).forEach(function(row) { parts.push(row[0]); });
   if (topic.demolition) {
     var d = topic.demolition;
-    [d.statuses, d.locations, d.year2025.statuses, d.reimbursement.statuses].forEach(function(rows) {
+    [d.statuses, d.locations, d.year2025.statuses].forEach(function(rows) {
       rows.forEach(function(row) { parts.push(row[0]); });
     });
-    d.reimbursement.outcomes.forEach(function(item) { parts.push(item.what); });
-    parts.push('הריסה', 'הריסות', 'החזר הוצאות', 'השבת הוצאות', 'תביעה', 'תביעות', 'פסק דין', 'פשרה');
+    parts.push('הריסה', 'הריסות');
+  }
+  if (topic.reimbursement) {
+    topic.reimbursement.statuses.forEach(function(row) { parts.push(row[0]); });
+    topic.reimbursement.outcomes.forEach(function(item) { parts.push(item.what); });
+    parts.push('הריסה', 'החזר הוצאות', 'השבת הוצאות', 'תביעה', 'תביעות', 'פסק דין', 'פשרה');
   }
   return parts.join(' ').toLowerCase();
 }
@@ -255,7 +265,7 @@ function leaveZoomModule() {
 // ---------------------------------------------------------------------------
 // Map: one pin per street (or neighbourhood) for the chosen topic; with every
 // topic shown, one plain pin per street with the topics listed in its popup.
-// Four topics are too many colours to tell apart on a map, so the pins share
+// Six topics are too many colours to tell apart on a map, so the pins share
 // one colour and show one topic at a time.
 // ---------------------------------------------------------------------------
 
@@ -302,15 +312,23 @@ function zoomPopupHtml(header, title, body, name) {
     </div>`;
 }
 
-function demolitionCountLabel(count) {
-  return count === 1 ? 'צו הריסה אחד' : count + ' צווי הריסה';
+// "צו הריסה אחד" / "3 צווי הריסה", from the topic's own unit.
+function unitLabel(topic, count) {
+  return count === 1 ? topic.mapUnit[0] : count + ' ' + topic.mapUnit[1];
 }
 
-function demolitionPopupBody(point) {
+// Demolition points carry {status: count}; claim points carry [status, amount] per file.
+function unitPopupBody(topic, point) {
+  if (Array.isArray(point.statuses)) {
+    var files = point.statuses.map(function(row) {
+      return escapeHtml(row[0]) + ' · <strong>' + escapeHtml(row[1]) + '</strong>';
+    }).join('<br>');
+    return `<strong>${escapeHtml(unitLabel(topic, point.count))}</strong><br>${files}`;
+  }
   var lines = Object.keys(point.statuses).map(function(status) {
     return escapeHtml(status) + ': <strong>' + point.statuses[status] + '</strong>';
   }).join('<br>');
-  return `<strong>${escapeHtml(demolitionCountLabel(point.count))}</strong> ברשימת 2026<br>${lines}`;
+  return `<strong>${escapeHtml(unitLabel(topic, point.count))}</strong> ברשימת 2026<br>${lines}`;
 }
 
 function claimPopupBody(claim) {
@@ -346,8 +364,8 @@ function renderZoomMap() {
       var size = Math.round(24 + 20 * Math.sqrt(point.count / max));
       var body = point.claim
         ? claimPopupBody(point.claim)
-        : topic.demolition
-        ? demolitionPopupBody(point)
+        : topic.mapUnit
+        ? unitPopupBody(topic, point)
         : `<strong>${escapeHtml(countLabel(point.count))}</strong> ${topic.key === 'noise' ? 'ב-2026' : 'ברשימת 2026'}`;
       var header = topic.icon + ' ' + escapeHtml(topic.title);
       addZoomMarker(point, zoomPinIcon(size, point.claim ? '₪' : formatCount(point.count), point.name),
@@ -358,7 +376,7 @@ function renderZoomMap() {
       if (!byPlace[key]) byPlace[key] = { name: point.name, lat: point.lat, lng: point.lng, rows: [], names: [] };
       byPlace[key].names.push(point.name);
       if (!point.claim && byPlace[key].rows.every(function(row) { return row.claim; })) byPlace[key].name = point.name;
-      byPlace[key].rows.push({ topic: topic, count: point.count, claim: point.claim, demolition: !!topic.demolition });
+      byPlace[key].rows.push({ topic: topic, count: point.count, claim: point.claim });
     });
   });
 
@@ -366,7 +384,7 @@ function renderZoomMap() {
   Object.values(byPlace).forEach(function(place) {
     var lines = place.rows.map(function(row) {
       var value = row.claim ? 'תיק דרישה · ' + (row.claim.amount ? formatShekels(row.claim.amount) : 'ללא סכום')
-        : row.demolition ? demolitionCountLabel(row.count) : countLabel(row.count);
+        : row.topic.mapUnit ? unitLabel(row.topic, row.count) : countLabel(row.count);
       return `${row.topic.icon} ${escapeHtml(row.topic.tab)}: <strong>${escapeHtml(value)}</strong>`;
     }).join('<br>');
     var search = place.names.join(' ') + ' ' + place.rows.map(function(row) { return row.topic.title; }).join(' ');
@@ -382,7 +400,7 @@ function renderZoomLegend(topic) {
   var html = topic && !topic.mapNote
     ? `<div class="legend-note">${escapeHtml(topic.tab)} – הנתונים מוצגים בפאנל, ללא סימונים במפה</div>`
     : topic
-    ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : topic.demolition ? 'מספר צווי ההריסה במקום' : 'מספר הפניות ברחוב או בשכונה'}</span>
+    ? `<div class="legend-line"><span>${topic.claims ? 'תיק דרישה' : topic.mapLegend ? topic.mapLegend : 'מספר הפניות ברחוב או בשכונה'}</span>
         <div class="legend-icon" style="background:${ZOOM_PIN_COLOR}; color:#ffffff; border:1px solid ${ZOOM_PIN_COLOR};">${topic.claims ? '₪' : '#'}</div></div>
        <div class="legend-note">${escapeHtml(topic.mapNote)}</div>`
     : `<div class="legend-line"><span>רחוב או שכונה עם פניות</span>
@@ -466,7 +484,7 @@ function updateZoomVisibility() {
 
   var pinsText = !shownPins.length ? 'ללא סימונים במפה'
     : shownPins.length === 1 ? 'סימון אחד במפה'
-    : shownPins.length + (topicFilter === 'demolition' ? ' מקומות במפה'
+    : shownPins.length + (topicFilter === 'demolition' || topicFilter === 'claims' ? ' מקומות במפה'
       : topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
   document.getElementById('visibleCounter').innerText = (topicFilter || currentSearch
     ? 'מציג ' + visible + ' מתוך ' + topics.length + ' נושאים'
