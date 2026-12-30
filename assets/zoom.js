@@ -106,58 +106,263 @@ function plainBarsHtml(rows, tipLabel) {
   }).join('');
 }
 
-// The claims table opens in a wide dialog: one line per file, every column side by side.
-function reimbursementTableHtml(files) {
-  var total = files.reduce(function(sum, file) { return sum + (file.cost || 0); }, 0);
-  var rows = files.map(function(file, index) {
-    return `<tr>
-        <td class="zm-num">${index + 1}</td>
-        <th scope="row">${file.mapped ? '<span aria-label="במפה">📍</span> ' : ''}${escapeHtml(file.place)}</th>
-        <td class="zm-num">${file.cost ? formatShekels(file.cost) : '–'}</td>
-        <td><strong>${escapeHtml(file.status)}</strong></td>
-        <td>${escapeHtml(file.note || '–')}</td>
-        <td class="zm-num">${escapeHtml(file.filed || '–')}</td>
-      </tr>`;
-  }).join('');
-  return `<table class="vr-sol-table zm-claims-table">
-      <thead><tr><th scope="col">#</th><th scope="col">מקום</th><th scope="col">עלות ההריסה</th><th scope="col">סטטוס</th><th scope="col">פירוט</th><th scope="col">הוגשה</th></tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><td></td><th scope="row">סה״כ ${files.length} תיקים</th><td class="zm-num">${formatShekels(total)}</td><td colspan="3"></td></tr></tfoot>
-    </table>`;
+// ---------------------------------------------------------------------------
+// Table dialog: a topic's rows in a wide modal, one line per row, with tabs,
+// status filters, search, sortable columns and a CSV download.
+// ---------------------------------------------------------------------------
+
+// Every status gets a tone, shown with an icon and its text, never colour alone.
+var ZOOM_STATUS_TONE = {
+  'הריסה על ידי הוועדה': 'done', 'הריסה עצמית': 'done', 'הריסה עצמית חלקית': 'done',
+  'הריסה בידי הרשות האוכפת': 'done', 'הריסה בידי המשטרה': 'done', 'פשרה – נסגר': 'done', 'שולם או נסגר': 'done',
+  'פסק דין – בגבייה': 'progress', 'הוגשה – ממתינה להכרעה': 'progress', 'בתהליך הסדרה': 'progress',
+  'נחתם – טרם בוצע': 'progress', 'לקראת הגשה': 'progress',
+  'עיכוב ביצוע או ממתין לדיון': 'wait', 'ממתינה לתצהיר חתום': 'wait', 'נשלח לבדיקת התובעת': 'wait',
+  'בבירור': 'wait', 'נחתם – לא בוצע ב-2025': 'wait',
+  'מוקפא – פגמים בצו': 'stuck', 'הנתבע נפטר': 'stuck'
+};
+var ZOOM_TONE_ICON = { done: '✓', progress: '↻', wait: '⏳', stuck: '⚠', none: '–' };
+var zoomTableState = null;
+
+function zoomStatusBadge(status) {
+  var tone = ZOOM_STATUS_TONE[status] || 'none';
+  return `<span class="zm-badge zm-tone-${tone}"><span aria-hidden="true">${ZOOM_TONE_ICON[tone]}</span>${escapeHtml(status)}</span>`;
 }
 
-function openClaimsTable(button) {
-  var topic = zoomReport.topics.find(function(item) { return item.key === 'claims'; });
-  var dialog = document.getElementById('zmClaimsDialog');
+// "2026-02" → "02/2026", "2025-03-04" → "4.3.2025", "2025" stays.
+function zoomFormatDate(value) {
+  if (!value) return '';
+  var parts = value.split('-');
+  if (parts.length === 2) return parts[1] + '/' + parts[0];
+  if (parts.length === 3) return Number(parts[2]) + '.' + Number(parts[1]) + '.' + parts[0];
+  return value;
+}
+
+function zoomTableTabs(topicKey) {
+  var topic = zoomReport.topics.find(function(item) { return item.key === topicKey; });
+  var place = { key: 'place', label: 'מקום', type: 'place' };
+  var status = { key: 'status', label: 'סטטוס', type: 'status' };
+  var note = { key: 'note', label: 'פירוט', type: 'text' };
+  if (topic.reimbursement) {
+    return { topic: topic, noun: 'תיקים', tabs: [{
+      key: 'files', label: 'כל התיקים', kpis: topic.kpis, rows: topic.reimbursement.files,
+      columns: [place, { key: 'cost', label: 'עלות ההריסה', type: 'money' }, status, note, { key: 'filed', label: 'הוגשה', type: 'date' }],
+      note: '"לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל · ' + topic.reimbursement.asOf
+    }] };
+  }
+  var d = topic.demolition;
+  return { topic: topic, noun: 'צווים', tabs: [{
+    key: '2026', label: 'צווי 2026', kpis: topic.kpis, rows: d.orders2026,
+    columns: [place, status, note, { key: 'cost', label: 'עלות הריסה בידי הוועדה', type: 'money' }],
+    note: '"לא צוין": אין כתובת ברשימה · עלות רשומה רק להריסות בידי הוועדה'
+  }, {
+    key: '2025', label: 'צווי 2025', kpis: d.year2025.kpis, rows: d.year2025.orders,
+    columns: [{ key: 'signed', label: 'נחתם', type: 'date' }, status, note],
+    note: d.year2025.note
+  }] };
+}
+
+function openZoomTable(topicKey, opener) {
+  var config = zoomTableTabs(topicKey);
+  zoomTableState = { config: config, tab: 0, filter: 'all', query: '', sortKey: null, sortDir: 1 };
+  var dialog = document.getElementById('zmTableDialog');
   if (!dialog) {
     dialog = document.createElement('dialog');
-    dialog.id = 'zmClaimsDialog';
+    dialog.id = 'zmTableDialog';
     dialog.className = 'zm-dialog';
-    dialog.setAttribute('aria-labelledby', 'zmClaimsDialogTitle');
-    dialog.innerHTML = `<div class="zm-dialog-box">
-        <header class="zm-dialog-head">
-          <div>
-            <h3 id="zmClaimsDialogTitle">${topic.icon} ${escapeHtml(topic.title)} – טבלת התיקים</h3>
-            <p>${topic.reimbursement.files.length} תיקים · ${escapeHtml(topic.reimbursement.asOf)} · ללא פרטים מזהים</p>
-          </div>
-          <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
-        </header>
-        <div class="zm-dialog-body">${reimbursementTableHtml(topic.reimbursement.files)}</div>
-        <p class="zm-dialog-foot"><span class="zm-scroll-hint">↔ גוללים את הטבלה הצידה לשאר העמודות, או מסובבים את הטלפון</span>📍 מסומן במפה · "לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל</p>
-      </div>`;
+    dialog.setAttribute('aria-labelledby', 'zmTableTitle');
     // A click on the backdrop lands on the dialog itself, outside the box.
     dialog.addEventListener('click', function(event) { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', function() { if (dialog.zmOpener) dialog.zmOpener.focus(); });
     document.body.appendChild(dialog);
   }
-  dialog.zmOpener = button;
-  dialog.onclose = function() { if (dialog.zmOpener) dialog.zmOpener.focus(); };
+  var topic = config.topic;
+  var tabs = config.tabs.length > 1
+    ? `<div class="zm-tabs" role="tablist" aria-label="בחירת רשימה">${config.tabs.map(function(tab, index) {
+        return `<button type="button" role="tab" class="zm-tab" data-tab="${index}" onclick="setZoomTableTab(${index})">${escapeHtml(tab.label)} <span class="zm-tab-count">${tab.rows.length}</span></button>`;
+      }).join('')}</div>`
+    : '';
+  dialog.innerHTML = `<div class="zm-dialog-box">
+      <header class="zm-dialog-head">
+        <span class="zm-dialog-icon" aria-hidden="true">${topic.icon}</span>
+        <div class="zm-dialog-titles">
+          <h3 id="zmTableTitle">${escapeHtml(topic.title)} – טבלה</h3>
+          <p>ללא פרטים מזהים · מקום ברמת רחוב או שכונה</p>
+        </div>
+        <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
+      </header>
+      ${tabs}
+      <div class="zm-dialog-kpis" id="zmTableKpis"></div>
+      <div class="zm-toolbar">
+        <div class="zm-filter-chips" id="zmTableChips" role="group" aria-label="סינון לפי סטטוס"></div>
+        <div class="zm-toolbar-actions">
+          <label class="zm-table-search"><span aria-hidden="true">🔍</span>
+            <input type="search" id="zmTableSearch" placeholder="חיפוש מקום, סטטוס או פירוט" aria-label="חיפוש בטבלה" oninput="setZoomTableQuery(this.value)">
+          </label>
+          <button type="button" class="zm-csv" onclick="downloadZoomTable()" aria-label="הורדת הטבלה לאקסל">⬇️<span class="zm-csv-label"> הורדה לאקסל</span></button>
+        </div>
+      </div>
+      <div class="zm-dialog-body" id="zmTableBody"></div>
+      <footer class="zm-dialog-foot" id="zmTableFoot"></footer>
+    </div>`;
+  dialog.zmOpener = opener;
   dialog.showModal();
+  renderZoomTable();
+}
+
+function setZoomTableTab(index) {
+  zoomTableState.tab = index;
+  zoomTableState.filter = 'all';
+  zoomTableState.query = '';
+  zoomTableState.sortKey = null;
+  document.getElementById('zmTableSearch').value = '';
+  renderZoomTable();
+}
+
+function setZoomTableFilter(status) {
+  zoomTableState.filter = status;
+  renderZoomTable();
+}
+
+function setZoomTableQuery(value) {
+  zoomTableState.query = value.trim().toLowerCase();
+  renderZoomTable();
+}
+
+function sortZoomTable(key) {
+  if (zoomTableState.sortKey === key) zoomTableState.sortDir = -zoomTableState.sortDir;
+  else { zoomTableState.sortKey = key; zoomTableState.sortDir = 1; }
+  renderZoomTable();
+}
+
+function zoomTableMapped() {
+  return (zoomTableState.config.topic.mapPoints || []).map(function(row) { return row[0]; });
+}
+
+// The active tab's rows after search, status filter and sort, each with its list position.
+function zoomTableRows() {
+  var state = zoomTableState;
+  var tab = state.config.tabs[state.tab];
+  var statusOrder = [];
+  tab.rows.forEach(function(row) { if (statusOrder.indexOf(row.status) === -1) statusOrder.push(row.status); });
+  var searched = tab.rows.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
+    if (!state.query) return true;
+    return [item.row.place, item.row.status, item.row.note].join(' ').toLowerCase().indexOf(state.query) !== -1;
+  });
+  var shown = searched.filter(function(item) { return state.filter === 'all' || item.row.status === state.filter; });
+  if (state.sortKey) {
+    var column = tab.columns.find(function(col) { return col.key === state.sortKey; });
+    shown = shown.slice().sort(function(a, b) {
+      var x = a.row[column.key], y = b.row[column.key];
+      if (column.type === 'status') { x = statusOrder.indexOf(x); y = statusOrder.indexOf(y); }
+      var emptyX = x === undefined || x === null || x === '', emptyY = y === undefined || y === null || y === '';
+      if (emptyX || emptyY) return emptyX === emptyY ? a.index - b.index : (emptyX ? 1 : -1);
+      if (x < y) return -state.sortDir;
+      if (x > y) return state.sortDir;
+      return a.index - b.index;
+    });
+  }
+  return { tab: tab, statusOrder: statusOrder, searched: searched, shown: shown };
+}
+
+function zoomCellHtml(column, row, mapped) {
+  var value = row[column.key];
+  if (column.type === 'status') return zoomStatusBadge(value);
+  if (column.type === 'money') return value ? formatShekels(value) : '<span class="zm-empty">–</span>';
+  if (column.type === 'date') return value ? escapeHtml(zoomFormatDate(value)) : '<span class="zm-empty">–</span>';
+  if (column.type === 'place') {
+    var pin = mapped.indexOf(value) !== -1 ? '<span class="zm-pin" title="מסומן במפה" aria-label="מסומן במפה">📍</span>' : '';
+    return value === 'לא צוין' ? '<span class="zm-empty">לא צוין</span>' : pin + escapeHtml(value);
+  }
+  return value ? escapeHtml(value) : '<span class="zm-empty">–</span>';
+}
+
+function renderZoomTable() {
+  var state = zoomTableState;
+  var data = zoomTableRows();
+  var tab = data.tab;
+  var mapped = zoomTableMapped();
+
+  document.querySelectorAll('#zmTableDialog .zm-tab').forEach(function(button) {
+    var active = Number(button.getAttribute('data-tab')) === state.tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.getElementById('zmTableKpis').innerHTML = tab.kpis.map(function(kpi) {
+    return `<div class="zm-dialog-kpi"><strong>${escapeHtml(kpi.value)}</strong><span>${escapeHtml(kpi.label)}</span></div>`;
+  }).join('');
+
+  var counts = {};
+  data.searched.forEach(function(item) { counts[item.row.status] = (counts[item.row.status] || 0) + 1; });
+  var chip = function(value, label, count) {
+    var pressed = state.filter === value;
+    return `<button type="button" class="zm-filter-chip${pressed ? ' active' : ''}" aria-pressed="${pressed}" ${count ? '' : 'disabled'}
+        onclick="setZoomTableFilter(${value === 'all' ? "'all'" : "this.dataset.status"})" data-status="${escapeHtml(value)}">${label} <span>${count}</span></button>`;
+  };
+  document.getElementById('zmTableChips').innerHTML = chip('all', 'הכל', data.searched.length) + data.statusOrder.map(function(status) {
+    var tone = ZOOM_STATUS_TONE[status] || 'none';
+    return chip(status, `<i class="zm-dot zm-tone-${tone}" aria-hidden="true">${ZOOM_TONE_ICON[tone]}</i>${escapeHtml(status)}`, counts[status] || 0);
+  }).join('');
+
+  var head = '<th scope="col" class="zm-col-index">#</th>' + tab.columns.map(function(column) {
+    var sorted = state.sortKey === column.key;
+    var aria = sorted ? (state.sortDir === 1 ? 'ascending' : 'descending') : 'none';
+    var arrow = sorted ? (state.sortDir === 1 ? '▲' : '▼') : '↕';
+    return `<th scope="col" aria-sort="${aria}" class="zm-col-${column.type}"><button type="button" onclick="sortZoomTable('${column.key}')">${escapeHtml(column.label)} <span class="zm-sort" aria-hidden="true">${arrow}</span></button></th>`;
+  }).join('');
+  var body = data.shown.length ? data.shown.map(function(item) {
+    return `<tr><td class="zm-col-index">${item.index + 1}</td>${tab.columns.map(function(column) {
+      return `<td class="zm-col-${column.type}">${zoomCellHtml(column, item.row, mapped)}</td>`;
+    }).join('')}</tr>`;
+  }).join('') : `<tr><td colspan="${tab.columns.length + 1}" class="zm-table-empty">אין שורות שמתאימות לחיפוש או לסינון</td></tr>`;
+  document.getElementById('zmTableBody').innerHTML = `<table class="zm-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+
+  var moneyColumn = tab.columns.find(function(column) { return column.type === 'money'; });
+  var total = moneyColumn ? data.shown.reduce(function(sum, item) { return sum + (item.row[moneyColumn.key] || 0); }, 0) : 0;
+  var hasPins = tab.columns.some(function(column) { return column.type === 'place'; });
+  document.getElementById('zmTableFoot').innerHTML = `
+    <div class="zm-foot-count"><strong>מציג ${data.shown.length} מתוך ${tab.rows.length} ${state.config.noun}</strong>${moneyColumn ? ` · ${escapeHtml(moneyColumn.label)}: <strong>${formatShekels(total)}</strong>` : ''}</div>
+    <div class="zm-foot-note"><span class="zm-scroll-hint">↔ גוללים את הטבלה הצידה, או מסובבים את הטלפון · </span>${hasPins ? '📍 מסומן במפה · ' : ''}${escapeHtml(tab.note)}</div>`;
+}
+
+// The rows on screen (after filter, search and sort) as a CSV that Excel opens in Hebrew.
+function downloadZoomTable() {
+  var data = zoomTableRows();
+  var columns = data.tab.columns;
+  var cell = function(value) {
+    var text = value === undefined || value === null ? '' : String(value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  var lines = [['#'].concat(columns.map(function(column) { return column.label; })).map(cell).join(',')];
+  data.shown.forEach(function(item) {
+    lines.push([item.index + 1].concat(columns.map(function(column) {
+      var value = item.row[column.key];
+      return column.type === 'date' ? zoomFormatDate(value) : value;
+    })).map(cell).join(','));
+  });
+  var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'zoom-2026-' + zoomTableState.config.topic.key + '-' + data.tab.key + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(function() { URL.revokeObjectURL(link.href); link.remove(); }, 0);
+}
+
+// The panel's call to action that opens a topic's table.
+function zoomTableButtonHtml(topicKey, title, detail) {
+  return `<button type="button" class="zm-open-table" onclick="openZoomTable('${topicKey}', this)">
+      <span class="zm-open-icon" aria-hidden="true">📋</span>
+      <span class="zm-open-text"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(detail)}</small></span>
+      <span class="zm-open-arrow" aria-hidden="true">←</span>
+    </button>`;
 }
 
 function demolitionPanelHtml(topic) {
   var d = topic.demolition;
   return `
     ${focusKpisHtml(topic.kpis)}
+    ${zoomTableButtonHtml('demolition', 'טבלת הצווים', d.orders2026.length + ' צווי 2026 ו-' + d.year2025.orders.length + ' צווי 2025 · סינון, חיפוש, מיון והורדה')}
     <h5 class="en-focus-sub">צווי 2026 לפי סטטוס</h5>
     <div class="vr-bars">${plainBarsHtml(d.statuses, 'צווי הריסה 2026')}</div>
     <p class="vr-source">${escapeHtml(d.statusNote)}</p>
@@ -168,8 +373,8 @@ function demolitionPanelHtml(topic) {
     <p class="vr-source">${escapeHtml(d.locationNote)}</p>
     <h5 class="en-focus-sub">צווי 2025</h5>
     ${focusKpisHtml(d.year2025.kpis)}
-    <div class="vr-bars">${plainBarsHtml(d.year2025.statuses, 'מתוך 17 הצווים שנחתמו ב-2025')}</div>
-    <p class="vr-source">הפילוח מתוך 17 הצווים שנחתמו.</p>
+    <div class="vr-bars">${plainBarsHtml(d.year2025.statuses, 'צווי הריסה 2025')}</div>
+    <p class="vr-source">${escapeHtml(d.year2025.note)}</p>
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
@@ -177,11 +382,11 @@ function reimbursementPanelHtml(topic) {
   var r = topic.reimbursement;
   return `
     ${focusKpisHtml(topic.kpis)}
+    ${zoomTableButtonHtml('claims', 'טבלת התיקים', r.files.length + ' תיקים · סינון, חיפוש, מיון והורדה')}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(r.finding)}</div>
     <h5 class="en-focus-sub">כל התיקים לפי סטטוס · ${escapeHtml(r.asOf)}</h5>
     <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
     <p class="vr-source">${escapeHtml(r.statusNote)}</p>
-    <button type="button" class="zm-open-table" onclick="openClaimsTable(this)">📋 פתיחת טבלת התיקים · ${r.files.length} תיקים</button>
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
