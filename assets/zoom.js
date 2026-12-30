@@ -452,7 +452,44 @@ function reimbursementPanelHtml(topic) {
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
+// Municipal enforcement: exceptional events and updates on actions taken, as cards.
+var ZOOM_EVENT_KIND = {
+  exceptional: { label: 'אירוע חריג', color: '#6a4ce2' },
+  update: { label: 'עדכון', color: '#2563eb' }
+};
+
+function zoomEventCardHtml(event) {
+  var kind = ZOOM_EVENT_KIND[event.kind];
+  var list = function(items) { return items.map(function(text) { return `<li>${escapeHtml(text)}</li>`; }).join(''); };
+  var body = event.kind === 'update'
+    ? `<div class="zm-event-update"><strong>🔄 עדכון${event.status ? ' · ' + escapeHtml(event.status) : ''}</strong><p>${escapeHtml(event.update)}</p></div>`
+    : `<ul class="en-findings">${list(event.findings)}</ul>
+       ${event.actions.length ? `<div class="en-actions"><strong>✓ טיפול שבוצע</strong><ul>${list(event.actions)}</ul></div>` : ''}`;
+  return `<article class="en-card" style="--cat:${kind.color};">
+      <div class="en-card-head">
+        <span class="en-card-icon" aria-hidden="true">${event.icon}</span>
+        <div class="en-card-copy">
+          <h4>${escapeHtml(event.title)}</h4>
+          <span class="en-card-loc">📍 ${escapeHtml(event.place)}</span>
+        </div>
+        <span class="en-cat-tag">${escapeHtml(kind.label)}</span>
+      </div>
+      ${body}
+    </article>`;
+}
+
+function inspectionPanelHtml(topic) {
+  var exceptional = topic.events.filter(function(event) { return event.kind === 'exceptional'; });
+  var updates = topic.events.filter(function(event) { return event.kind === 'update'; });
+  return `
+    ${focusKpisHtml(topic.kpis)}
+    ${exceptional.length ? `<h5 class="en-focus-sub">🚨 אירועים חריגים</h5><div class="en-cards">${exceptional.map(zoomEventCardHtml).join('')}</div>` : ''}
+    ${updates.length ? `<h5 class="en-focus-sub">🔄 עדכונים לפעולות שבוצעו</h5><div class="en-cards">${updates.map(zoomEventCardHtml).join('')}</div>` : ''}
+    <p class="vr-source">מקור: ${escapeHtml(topic.source)} · בלי שמות, ובעלי תפקידים לפי התפקיד</p>`;
+}
+
 function topicPanelHtml(topic) {
+  if (topic.events) return inspectionPanelHtml(topic);
   if (topic.demolition) return demolitionPanelHtml(topic);
   if (topic.reimbursement) return reimbursementPanelHtml(topic);
   return topic.claims ? damagePanelHtml(topic) : requestTopicPanelHtml(topic);
@@ -519,6 +556,10 @@ function zoomTopicSearchText(topic) {
   (topic.streets || []).forEach(function(row) { parts.push(row[0]); });
   (topic.claims || []).forEach(function(claim) { parts.push(claim.place, claim.what); });
   (topic.mapPoints || []).forEach(function(row) { parts.push(row[0]); });
+  (topic.events || []).forEach(function(event) {
+    parts.push(event.title, event.place, event.status || '', event.update || '');
+    parts.push((event.findings || []).join(' '), (event.actions || []).join(' '));
+  });
   if (topic.demolition) {
     var d = topic.demolition;
     [d.statuses, d.locations, d.year2025.statuses].forEach(function(rows) {
@@ -785,7 +826,7 @@ function updateZoomVisibility() {
 
   var pinsText = !shownPins.length ? 'ללא סימונים במפה'
     : shownPins.length === 1 ? 'סימון אחד במפה'
-    : shownPins.length + (topicFilter === 'demolition' || topicFilter === 'claims' ? ' מקומות במפה'
+    : shownPins.length + (topicFilter === 'demolition' || topicFilter === 'claims' || topicFilter === 'inspection' ? ' מקומות במפה'
       : topicFilter && topicFilter !== 'damage' ? ' רחובות ושכונות במפה' : ' סימונים במפה');
   document.getElementById('visibleCounter').innerText = (topicFilter || currentSearch
     ? 'מציג ' + visible + ' מתוך ' + topics.length + ' נושאים'

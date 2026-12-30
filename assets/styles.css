@@ -1373,6 +1373,14 @@
     .vr-sol-table td { padding: 8px 10px; color: #334155; font-weight: 700; line-height: 1.45; vertical-align: top; }
     .vr-sol-table tbody tr:nth-child(even) { background: #f8fafc; }
     .vr-sol-table tbody tr + tr > * { border-top: 1px solid #edf1f6; }
+    /* Municipal enforcement in Zoom 2026: the update box on an update card. */
+    .zm-event-update {
+      margin-top: 9px; padding: 8px 10px; border-radius: 9px; border-right: 4px solid #2563eb;
+      background: #eff6ff; color: #1e3a8a; font-size: 11.5px; line-height: 1.5;
+    }
+    .zm-event-update strong { display: block; margin-bottom: 3px; font-weight: 900; }
+    .zm-event-update p { margin: 0; font-weight: 700; }
+
     /* Claims files close to filing: a compact table in the panel, scrolling sideways when narrow. */
     .zm-mini-table { margin: 8px 0 6px; overflow-x: auto; border: 1px solid #e1e7f0; border-radius: 12px; background: #ffffff; }
     .zm-mini-table:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -1760,19 +1768,6 @@
     .en-actions strong { display: block; margin-bottom: 3px; font-weight: 900; }
     .en-actions ul { padding-right: 16px; font-weight: 700; }
     .en-actions li + li { margin-top: 2px; }
-    .en-update {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border-right: 4px solid #2563eb;
-      background: #eff6ff;
-      color: #1e3a8a;
-      font-size: 11.5px;
-      line-height: 1.5;
-    }
-    .en-update strong { display: block; margin-bottom: 3px; font-weight: 900; }
-    .en-update ul { padding-right: 16px; font-weight: 700; }
-    .en-update li + li { margin-top: 2px; }
     .en-recommendation {
       margin-top: 8px;
       padding: 8px 10px;
