@@ -22,7 +22,7 @@ function findHotspot(id) {
 
 function hotspotSearchText(item) {
   return [item.title, item.location, enforcementCategory(item.category).title]
-    .concat(item.findings, item.actions, [item.recommendation]).join(' ').toLowerCase();
+    .concat(item.findings, item.actions, item.updates || [], [item.recommendation]).join(' ').toLowerCase();
 }
 
 function hotspotMapsUrl(item) {
@@ -98,6 +98,9 @@ function renderEnforcementMap() {
     if (item.actions.length) {
       details += '<br><strong>טיפול:</strong> ' + escapeHtml(item.actions.join(' '));
     }
+    if (item.updates && item.updates.length) {
+      details += '<br><strong>עדכון:</strong> ' + escapeHtml(item.updates.join(' '));
+    }
     var popupHtml = `
       <div class="popup-header en-popup-header" style="--cat:${category.color};">
         <span style="font-weight:900; font-size:12.5px;">${category.icon} ${escapeHtml(category.title)}</span>
@@ -162,6 +165,7 @@ function openHotspotDrawer(item) {
   document.getElementById('drawerLoc').textContent = '📍 ' + item.location + ' · ' + category.title;
   var desc = item.findings.map(function(text) { return '• ' + escapeHtml(text); }).join('<br>');
   if (item.actions.length) desc += '<br><strong>טיפול:</strong> ' + escapeHtml(item.actions.join(' '));
+  if (item.updates && item.updates.length) desc += '<br><strong>עדכון:</strong> ' + escapeHtml(item.updates.join(' '));
   document.getElementById('drawerDesc').innerHTML = desc;
   document.getElementById('drawerGmapsBtn').href = hotspotMapsUrl(item);
   document.getElementById('drawerWazeBtn').style.display = 'none';
@@ -214,6 +218,9 @@ function hotspotCardHtml(item) {
   var actions = item.actions.length
     ? `<div class="en-actions"><strong>✓ טיפול שבוצע</strong><ul>${item.actions.map(function(text) { return `<li>${escapeHtml(text)}</li>`; }).join('')}</ul></div>`
     : '';
+  var updates = item.updates && item.updates.length
+    ? `<div class="en-update"><strong>🔄 עדכון לפעולות שבוצעו</strong><ul>${item.updates.map(function(text) { return `<li>${escapeHtml(text)}</li>`; }).join('')}</ul></div>`
+    : '';
   var recommendation = item.recommendation
     ? `<div class="en-recommendation"><strong>המלצה להמשך טיפול:</strong> ${escapeHtml(item.recommendation)}</div>`
     : '';
@@ -230,6 +237,7 @@ function hotspotCardHtml(item) {
       </div>
       <ul class="en-findings">${findings}</ul>
       ${actions}
+      ${updates}
       ${recommendation}
     </article>`;
 }
@@ -381,7 +389,8 @@ function updateEnforcementVisibility(options) {
 function shareEnforcementWhatsApp() {
   var report = enforcementReport;
   var lines = report.hotspots.map(function(item) {
-    return '• *' + item.title + '* (' + item.location + ')';
+    var update = item.updates && item.updates.length ? '\n  🔄 עדכון: ' + item.updates.join(' ') : '';
+    return '• *' + item.title + '* (' + item.location + ')' + update;
   }).join('\n');
   var stadium = findHotspot('stadium');
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n` +

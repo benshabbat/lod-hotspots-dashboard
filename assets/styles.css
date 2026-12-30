@@ -1760,6 +1760,19 @@
     .en-actions strong { display: block; margin-bottom: 3px; font-weight: 900; }
     .en-actions ul { padding-right: 16px; font-weight: 700; }
     .en-actions li + li { margin-top: 2px; }
+    .en-update {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border-right: 4px solid #2563eb;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .en-update strong { display: block; margin-bottom: 3px; font-weight: 900; }
+    .en-update ul { padding-right: 16px; font-weight: 700; }
+    .en-update li + li { margin-top: 2px; }
     .en-recommendation {
       margin-top: 8px;
       padding: 8px 10px;
