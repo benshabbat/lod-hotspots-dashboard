@@ -1373,6 +1373,20 @@
     .vr-sol-table td { padding: 8px 10px; color: #334155; font-weight: 700; line-height: 1.45; vertical-align: top; }
     .vr-sol-table tbody tr:nth-child(even) { background: #f8fafc; }
     .vr-sol-table tbody tr + tr > * { border-top: 1px solid #edf1f6; }
+    /* Claims files close to filing: a compact table in the panel, scrolling sideways when narrow. */
+    .zm-mini-table { margin: 8px 0 6px; overflow-x: auto; border: 1px solid #e1e7f0; border-radius: 12px; background: #ffffff; }
+    .zm-mini-table:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .zm-mini-table .zm-table { min-width: 0; font-size: 12px; }
+    .zm-mini-table .zm-table thead th { position: static; padding: 8px; background: #f8fafc; font-size: 11px; }
+    .zm-mini-table .zm-table tbody td { padding: 8px; vertical-align: top; white-space: normal; }
+    .zm-mini-table .zm-table td.zm-col-money { white-space: nowrap; }
+    .zm-mini-table .zm-badge { white-space: normal; }
+    .zm-mini-table small { display: block; margin-top: 3px; color: #64748b; font-size: 11px; font-weight: 700; line-height: 1.35; }
+    .zm-mini-table tfoot td { padding: 8px; border-top: 2px solid #e1e7f0; background: #f8fafc; color: #0f172a; font-weight: 900; font-variant-numeric: tabular-nums; }
+    @media (max-width: 700px) {
+      .zm-mini-table .zm-table thead th, .zm-mini-table .zm-table tbody td, .zm-mini-table tfoot td { padding: 7px 5px; }
+    }
+
     /* Table dialog: a call to action in the panel opens a topic's table in a wide modal. */
     .zm-open-table {
       display: flex; align-items: center; gap: 10px;

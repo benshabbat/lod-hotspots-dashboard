@@ -399,6 +399,27 @@ function demolitionPanelHtml(topic) {
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
+// Files close to filing, as a compact table in the same style as the topic table.
+// Two-line cells keep it narrow enough for the side panel.
+function caseReviewTableHtml(rows) {
+  var total = rows.reduce(function(sum, row) { return sum + (row.cost || 0); }, 0);
+  var body = rows.map(function(row) {
+    return `<tr>
+        <td class="zm-col-place">${escapeHtml(row.place)}<small>${escapeHtml(row.what)}</small></td>
+        <td class="zm-col-date">צו&nbsp;${escapeHtml(zoomFormatDate(row.order))}<small>הריסה&nbsp;${escapeHtml(zoomFormatDate(row.demolished))}</small>${row.demolishedNote ? `<small>${escapeHtml(row.demolishedNote)}</small>` : ''}</td>
+        <td class="zm-col-money">${formatShekels(row.cost)}</td>
+        <td>${zoomStatusBadge(row.status)}<small>${escapeHtml(row.next)}</small></td>
+      </tr>`;
+  }).join('');
+  return `<div class="zm-mini-table" role="region" aria-label="תיקים לקראת הגשה" tabindex="0">
+      <table class="zm-table">
+        <thead><tr><th scope="col">מקום ומה נהרס</th><th scope="col">צו והריסה</th><th scope="col">עלות</th><th scope="col">סטטוס והצעד הבא</th></tr></thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr><td colspan="2">סה״כ ${rows.length} תיקים</td><td class="zm-col-money">${formatShekels(total)}</td><td></td></tr></tfoot>
+      </table>
+    </div>`;
+}
+
 function reimbursementPanelHtml(topic) {
   var r = topic.reimbursement;
   return `
@@ -408,6 +429,9 @@ function reimbursementPanelHtml(topic) {
     <h5 class="en-focus-sub">כל התיקים לפי סטטוס · ${escapeHtml(r.asOf)}</h5>
     <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
     <p class="vr-source">${escapeHtml(r.statusNote)}</p>
+    ${r.caseReviews ? `<h5 class="en-focus-sub">${r.caseReviews.length} תיקים לקראת הגשה</h5>
+    ${caseReviewTableHtml(r.caseReviews)}
+    <p class="vr-source">מכתבי הדרישה בשני התיקים נמסרו ב-11/2024. לפי מסמכי התיקים: מקום ברמת שכונה ותאריכים ברמת חודש, בלי שמות, מספרי צו או גוש וחלקה.</p>` : ''}
     <p class="vr-source">מקור: ${escapeHtml(topic.source)}</p>`;
 }
 
@@ -488,6 +512,9 @@ function zoomTopicSearchText(topic) {
   if (topic.reimbursement) {
     topic.reimbursement.statuses.forEach(function(row) { parts.push(row[0]); });
     topic.reimbursement.files.forEach(function(file) { parts.push(file.place, file.status, file.note || ''); });
+    (topic.reimbursement.caseReviews || []).forEach(function(review) {
+      parts.push(review.place, review.what, review.status, review.next);
+    });
     parts.push('הריסה', 'החזר הוצאות', 'השבת הוצאות', 'תביעה', 'תביעות', 'פסק דין', 'פשרה');
   }
   return parts.join(' ').toLowerCase();
@@ -672,7 +699,7 @@ function renderZoomChips() {
   var topics = zoomReport.topics;
   var chips = [`<button class="chip active" data-filter="all" onclick="applyFilter(this, 'all')">הכל · ${topics.length} נושאים</button>`];
   topics.forEach(function(topic) {
-    chips.push(`<button class="chip" data-filter="topic:${topic.key}" onclick="applyFilter(this, 'topic:${topic.key}')">${topic.icon} ${escapeHtml(topic.tab)} · ${escapeHtml(topic.kpis[0].value)}</button>`);
+    chips.push(`<button class="chip" data-filter="topic:${topic.key}" onclick="applyFilter(this, 'topic:${topic.key}')">${topic.icon} ${escapeHtml(topic.owner ? zoomTopicHeading(topic) : topic.tab)} · ${escapeHtml(topic.kpis[0].value)}</button>`);
   });
   document.getElementById('filterChips').innerHTML = chips.join('');
 }
