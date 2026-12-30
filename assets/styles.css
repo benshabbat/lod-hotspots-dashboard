@@ -1373,16 +1373,6 @@
     .vr-sol-table td { padding: 8px 10px; color: #334155; font-weight: 700; line-height: 1.45; vertical-align: top; }
     .vr-sol-table tbody tr:nth-child(even) { background: #f8fafc; }
     .vr-sol-table tbody tr + tr > * { border-top: 1px solid #edf1f6; }
-    /* Who is responsible for a Zoom topic, under its title. */
-    .zm-owner {
-      display: inline-flex; align-items: center; gap: 6px;
-      margin: -2px 0 10px; padding: 4px 10px 4px 12px;
-      border: 1px solid #e1e7f0; border-radius: 10px; background: #f8fafc;
-      color: #475569; font-size: 12px; font-weight: 700; line-height: 1.4;
-    }
-    .zm-owner strong { color: #0f2f76; font-weight: 900; }
-    .zm-owner-icon { font-size: 12px; }
-
     /* Table dialog: a call to action in the panel opens a topic's table in a wide modal. */
     .zm-open-table {
       display: flex; align-items: center; gap: 10px;

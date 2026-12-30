@@ -1377,7 +1377,7 @@ const zoomReport = {
       // Owners, order numbers, block/parcel and house numbers are left out.
       key: "demolition",
       tab: "צווי הריסה",
-      owner: "הנדסה · אביעד אלדד",
+      owner: "הנדסה, אביעד אלדד",
       icon: "🏚️",
       title: "צווי הריסה",
       source: "רשימות צווי ההריסה של הוועדה (2025-2026)",

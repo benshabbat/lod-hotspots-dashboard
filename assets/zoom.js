@@ -202,8 +202,8 @@ function openZoomTable(topicKey, opener) {
       <header class="zm-dialog-head">
         <span class="zm-dialog-icon" aria-hidden="true">${topic.icon}</span>
         <div class="zm-dialog-titles">
-          <h3 id="zmTableTitle">${escapeHtml(topic.title)}</h3>
-          <p>${topic.owner ? 'באחריות: ' + escapeHtml(topic.owner) + ' · ' : ''}מקום ברמת רחוב או שכונה</p>
+          <h3 id="zmTableTitle">${escapeHtml(zoomTopicHeading(topic))}</h3>
+          <p>טבלה · מקום ברמת רחוב או שכונה</p>
         </div>
         <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
       </header>
@@ -365,10 +365,9 @@ function downloadZoomTable() {
   setTimeout(function() { URL.revokeObjectURL(link.href); link.remove(); }, 0);
 }
 
-// Who is responsible for the topic, under its title.
-function zoomOwnerHtml(topic) {
-  if (!topic.owner) return '';
-  return `<p class="zm-owner"><span class="zm-owner-icon" aria-hidden="true">👤</span>באחריות: <strong>${escapeHtml(topic.owner)}</strong></p>`;
+// A topic with an owner is headed "<topic> – <owner>", as the team names it.
+function zoomTopicHeading(topic) {
+  return topic.owner ? topic.tab + ' – ' + topic.owner : topic.title;
 }
 
 // The panel's call to action that opens a topic's table.
@@ -474,7 +473,7 @@ function damagePanelHtml(topic) {
 // ---------------------------------------------------------------------------
 
 function zoomTopicSearchText(topic) {
-  var parts = [topic.title, topic.tab];
+  var parts = [topic.title, topic.tab, topic.owner || ''];
   (topic.areas || []).forEach(function(row) { parts.push(row[0]); });
   (topic.streets || []).forEach(function(row) { parts.push(row[0]); });
   (topic.claims || []).forEach(function(claim) { parts.push(claim.place, claim.what); });
@@ -697,8 +696,7 @@ function buildZoomReport() {
   }).join('');
   var sections = report.topics.map(function(topic) {
     return `<section class="vr-section en-data zm-topic" id="zm-topic-${topic.key}">
-        ${sectionHead(topic.icon, topic.title, topic.kpis[0].value)}
-        ${zoomOwnerHtml(topic)}
+        ${sectionHead(topic.icon, zoomTopicHeading(topic), topic.kpis[0].value)}
         ${topicPanelHtml(topic)}
       </section>`;
   }).join('');
@@ -759,8 +757,7 @@ function updateZoomVisibility() {
 function shareZoomWhatsApp() {
   var report = zoomReport;
   var lines = report.topics.map(function(topic) {
-    return '• *' + topic.title + '*: ' + topic.kpis.map(function(kpi) { return kpi.value + ' ' + kpi.label; }).join(' · ') +
-      (topic.owner ? ' (באחריות: ' + topic.owner + ')' : '');
+    return '• *' + zoomTopicHeading(topic) + '*: ' + topic.kpis.map(function(kpi) { return kpi.value + ' ' + kpi.label; }).join(' · ');
   }).join('\n');
   var damage = report.topics.find(function(topic) { return topic.finding; });
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n${lines}\n\n` +
