@@ -160,11 +160,28 @@ function zoomTableTabs(topicKey) {
     }] };
   }
   if (topic.reimbursement) {
-    return { topic: topic, noun: 'תיקים', mapped: mapped, tabs: [{
-      key: 'files', label: 'כל התיקים', kpis: topic.kpis, rows: topic.reimbursement.files,
+    var r = topic.reimbursement;
+    var tabs = [{
+      key: 'files', label: 'כל התיקים', kpis: topic.kpis, rows: r.files,
       columns: [place, { key: 'cost', label: 'עלות ההריסה', type: 'money' }, status, note, { key: 'filed', label: 'הוגשה', type: 'date' }],
-      note: '"לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל · ' + topic.reimbursement.asOf
-    }] };
+      note: '"לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל · ' + r.asOf
+    }];
+    if (r.caseReviews) {
+      var filingRows = r.caseReviews.map(function(row) {
+        return { place: row.place, what: row.what, order: row.order, demolished: row.demolished, letter: row.letter,
+          cost: row.cost, status: row.status, note: row.next + (row.demolishedNote ? ' · ההריסה ' + row.demolishedNote : '') };
+      });
+      var filingTotal = filingRows.reduce(function(sum, row) { return sum + row.cost; }, 0);
+      tabs.push({
+        key: 'filing', label: 'לקראת הגשה', rows: filingRows,
+        kpis: [{ value: String(filingRows.length), label: 'תיקים לקראת הגשה' }, { value: formatShekels(filingTotal), label: 'עלות ההריסה לתביעה' }],
+        columns: [place, { key: 'what', label: 'מה נהרס', type: 'text' }, { key: 'order', label: 'צו הריסה', type: 'date' },
+          { key: 'demolished', label: 'ביצוע ההריסה', type: 'date' }, { key: 'letter', label: 'מכתב דרישה נמסר', type: 'date' },
+          { key: 'cost', label: 'עלות ההריסה', type: 'money' }, status, { key: 'note', label: 'הצעד הבא', type: 'text' }],
+        note: 'לפי מסמכי התיקים · מקום ברמת שכונה ותאריכים ברמת חודש · ' + r.asOf
+      });
+    }
+    return { topic: topic, noun: 'תיקים', mapped: mapped, tabs: tabs };
   }
   var d = topic.demolition;
   return { topic: topic, noun: 'צווים', mapped: mapped, tabs: [{
@@ -424,7 +441,7 @@ function reimbursementPanelHtml(topic) {
   var r = topic.reimbursement;
   return `
     ${focusKpisHtml(topic.kpis)}
-    ${zoomTableButtonHtml('claims', 'טבלת התיקים', r.files.length + ' תיקים · סינון, חיפוש, מיון והורדה')}
+    ${zoomTableButtonHtml('claims', 'טבלת התיקים', r.files.length + ' תיקים' + (r.caseReviews ? ', ולשונית ' + r.caseReviews.length + ' תיקים לקראת הגשה' : '') + ' · סינון, חיפוש, מיון והורדה')}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(r.finding)}</div>
     <h5 class="en-focus-sub">כל התיקים לפי סטטוס · ${escapeHtml(r.asOf)}</h5>
     <div class="vr-bars">${plainBarsHtml(r.statuses, 'תיקי השבת הוצאות הריסה')}</div>
