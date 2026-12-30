@@ -187,7 +187,7 @@ function openZoomTable(topicKey, opener) {
         <span class="zm-dialog-icon" aria-hidden="true">${topic.icon}</span>
         <div class="zm-dialog-titles">
           <h3 id="zmTableTitle">${escapeHtml(topic.title)} – טבלה</h3>
-          <p>ללא פרטים מזהים · מקום ברמת רחוב או שכונה</p>
+          <p>${topic.owner ? 'באחריות: ' + escapeHtml(topic.owner) + ' · ' : ''}מקום ברמת רחוב או שכונה</p>
         </div>
         <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
       </header>
@@ -347,6 +347,12 @@ function downloadZoomTable() {
   document.body.appendChild(link);
   link.click();
   setTimeout(function() { URL.revokeObjectURL(link.href); link.remove(); }, 0);
+}
+
+// Who is responsible for the topic, under its title.
+function zoomOwnerHtml(topic) {
+  if (!topic.owner) return '';
+  return `<p class="zm-owner"><span class="zm-owner-icon" aria-hidden="true">👤</span>באחריות: <strong>${escapeHtml(topic.owner)}</strong></p>`;
 }
 
 // The panel's call to action that opens a topic's table.
@@ -675,6 +681,7 @@ function buildZoomReport() {
   var sections = report.topics.map(function(topic) {
     return `<section class="vr-section en-data zm-topic" id="zm-topic-${topic.key}">
         ${sectionHead(topic.icon, topic.title, topic.kpis[0].value)}
+        ${zoomOwnerHtml(topic)}
         ${topicPanelHtml(topic)}
       </section>`;
   }).join('');
@@ -735,7 +742,8 @@ function updateZoomVisibility() {
 function shareZoomWhatsApp() {
   var report = zoomReport;
   var lines = report.topics.map(function(topic) {
-    return '• *' + topic.title + '*: ' + topic.kpis.map(function(kpi) { return kpi.value + ' ' + kpi.label; }).join(' · ');
+    return '• *' + topic.title + '*: ' + topic.kpis.map(function(kpi) { return kpi.value + ' ' + kpi.label; }).join(' · ') +
+      (topic.owner ? ' (באחריות: ' + topic.owner + ')' : '');
   }).join('\n');
   var damage = report.topics.find(function(topic) { return topic.finding; });
   var text = `📢 *${report.title} – עיריית לוד*\n${report.subtitle}\n\n${lines}\n\n` +

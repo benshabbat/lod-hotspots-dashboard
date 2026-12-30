@@ -1377,6 +1377,7 @@ const zoomReport = {
       // Owners, order numbers, block/parcel and house numbers are left out.
       key: "demolition",
       tab: "צווי הריסה",
+      owner: "הנדסה · אביעד אלדד",
       icon: "🏚️",
       title: "צווי הריסה",
       source: "רשימות צווי ההריסה של הוועדה (2025-2026)",
@@ -1516,6 +1517,7 @@ const zoomReport = {
       // are left out; places are shown at street or neighbourhood level.
       key: "claims",
       tab: "תביעות הוצאות הריסה",
+      owner: "עו״ד קטי בר-און, ממונה תחום בכיר פלילי",
       icon: "⚖️",
       title: "תביעות להשבת הוצאות הריסה",
       source: "טבלת המעקב אחר תביעות להשבת הוצאות הריסה, ופסקי הדין והפשרות מ-2026",
@@ -1577,6 +1579,7 @@ const zoomReport = {
     {
       key: "damage",
       tab: "נזק לרכוש עירייה",
+      owner: "ליזה חסנו",
       icon: "🏛️",
       title: "נזק לרכוש עירייה – תביעות כנגד צד ג׳",
       source: "רשימת פניות המוקד (24 בדצמבר 2026) וטבלת מעקב התביעות",
