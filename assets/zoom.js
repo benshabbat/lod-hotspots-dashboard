@@ -119,7 +119,8 @@ var ZOOM_STATUS_TONE = {
   'נחתם – טרם בוצע': 'progress', 'לקראת הגשה': 'progress',
   'עיכוב ביצוע או ממתין לדיון': 'wait', 'ממתינה לתצהיר חתום': 'wait', 'נשלח לבדיקת התובעת': 'wait',
   'בבירור': 'wait', 'נחתם – לא בוצע ב-2025': 'wait',
-  'מוקפא – פגמים בצו': 'stuck', 'הנתבע נפטר': 'stuck'
+  'מוקפא – פגמים בצו': 'stuck', 'הנתבע נפטר': 'stuck',
+  'לא התקדם': 'stuck', 'הגשת כתב תביעה': 'progress', 'יצא מכתב דרישה': 'wait', 'בדיקת סטטוס': 'wait'
 };
 var ZOOM_TONE_ICON = { done: '✓', progress: '↻', wait: '⏳', stuck: '⚠', none: '–' };
 var zoomTableState = null;
@@ -140,18 +141,33 @@ function zoomFormatDate(value) {
 
 function zoomTableTabs(topicKey) {
   var topic = zoomReport.topics.find(function(item) { return item.key === topicKey; });
+  var mapped = (topic.mapPoints || []).map(function(row) { return row[0]; });
   var place = { key: 'place', label: 'מקום', type: 'place' };
   var status = { key: 'status', label: 'סטטוס', type: 'status' };
   var note = { key: 'note', label: 'פירוט', type: 'text' };
+  if (topic.claims) {
+    // "23.06.26" → "2026-06-23", so the dates sort.
+    var rows = topic.claims.map(function(claim) {
+      var d = claim.date.split('.');
+      return { date: '20' + d[2] + '-' + d[1] + '-' + d[0], place: claim.place, what: claim.what, cost: claim.amount,
+        status: CLAIM_STAGE_SHORT[claim.stage], note: claim.blocker };
+    });
+    return { topic: topic, noun: 'תיקים', mapped: topic.claims.filter(function(claim) { return claim.lat; }).map(function(claim) { return claim.place; }), tabs: [{
+      key: 'claims', label: 'תיקי הדרישה', kpis: topic.kpis, rows: rows,
+      columns: [{ key: 'date', label: 'תאריך האירוע', type: 'date' }, place, { key: 'what', label: 'מה נפגע', type: 'text' },
+        { key: 'cost', label: 'סכום הדרישה', type: 'money' }, status, { key: 'note', label: 'חסם', type: 'text' }],
+      note: 'תיקים שהגיעו לשלב דרישה מתוך ' + topic.kpis[0].value + ' פניות המוקד · "–" בחסם: לא צוין חסם'
+    }] };
+  }
   if (topic.reimbursement) {
-    return { topic: topic, noun: 'תיקים', tabs: [{
+    return { topic: topic, noun: 'תיקים', mapped: mapped, tabs: [{
       key: 'files', label: 'כל התיקים', kpis: topic.kpis, rows: topic.reimbursement.files,
       columns: [place, { key: 'cost', label: 'עלות ההריסה', type: 'money' }, status, note, { key: 'filed', label: 'הוגשה', type: 'date' }],
       note: '"לא צוין": אין כתובת במסמכי התיק · הסכומים בעיגול לשקל · ' + topic.reimbursement.asOf
     }] };
   }
   var d = topic.demolition;
-  return { topic: topic, noun: 'צווים', tabs: [{
+  return { topic: topic, noun: 'צווים', mapped: mapped, tabs: [{
     key: '2026', label: 'צווי 2026', kpis: topic.kpis, rows: d.orders2026,
     columns: [place, status, note, { key: 'cost', label: 'עלות הריסה בידי הוועדה', type: 'money' }],
     note: '"לא צוין": אין כתובת ברשימה · עלות רשומה רק להריסות בידי הוועדה'
@@ -186,7 +202,7 @@ function openZoomTable(topicKey, opener) {
       <header class="zm-dialog-head">
         <span class="zm-dialog-icon" aria-hidden="true">${topic.icon}</span>
         <div class="zm-dialog-titles">
-          <h3 id="zmTableTitle">${escapeHtml(topic.title)} – טבלה</h3>
+          <h3 id="zmTableTitle">${escapeHtml(topic.title)}</h3>
           <p>${topic.owner ? 'באחריות: ' + escapeHtml(topic.owner) + ' · ' : ''}מקום ברמת רחוב או שכונה</p>
         </div>
         <button type="button" class="zm-dialog-close" aria-label="סגירת הטבלה" onclick="this.closest('dialog').close()">✕</button>
@@ -197,7 +213,7 @@ function openZoomTable(topicKey, opener) {
         <div class="zm-filter-chips" id="zmTableChips" role="group" aria-label="סינון לפי סטטוס"></div>
         <div class="zm-toolbar-actions">
           <label class="zm-table-search"><span aria-hidden="true">🔍</span>
-            <input type="search" id="zmTableSearch" placeholder="חיפוש מקום, סטטוס או פירוט" aria-label="חיפוש בטבלה" oninput="setZoomTableQuery(this.value)">
+            <input type="search" id="zmTableSearch" placeholder="חיפוש בכל העמודות" aria-label="חיפוש בטבלה" oninput="setZoomTableQuery(this.value)">
           </label>
           <button type="button" class="zm-csv" onclick="downloadZoomTable()" aria-label="הורדת הטבלה לאקסל">⬇️<span class="zm-csv-label"> הורדה לאקסל</span></button>
         </div>
@@ -236,7 +252,7 @@ function sortZoomTable(key) {
 }
 
 function zoomTableMapped() {
-  return (zoomTableState.config.topic.mapPoints || []).map(function(row) { return row[0]; });
+  return zoomTableState.config.mapped;
 }
 
 // The active tab's rows after search, status filter and sort, each with its list position.
@@ -247,7 +263,7 @@ function zoomTableRows() {
   tab.rows.forEach(function(row) { if (statusOrder.indexOf(row.status) === -1) statusOrder.push(row.status); });
   var searched = tab.rows.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
     if (!state.query) return true;
-    return [item.row.place, item.row.status, item.row.note].join(' ').toLowerCase().indexOf(state.query) !== -1;
+    return tab.columns.map(function(column) { return item.row[column.key] || ''; }).join(' ').toLowerCase().indexOf(state.query) !== -1;
   });
   var shown = searched.filter(function(item) { return state.filter === 'all' || item.row.status === state.filter; });
   if (state.sortKey) {
@@ -442,6 +458,7 @@ function damagePanelHtml(topic) {
   }).join('');
   return `
     ${focusKpisHtml(topic.kpis)}
+    ${zoomTableButtonHtml('damage', 'טבלת התיקים', topic.claims.length + ' תיקי דרישה · סינון, חיפוש, מיון והורדה')}
     <div class="vr-hazard-summary en-finding"><strong>ממצא:</strong> ${escapeHtml(topic.finding)}</div>
     <h5 class="en-focus-sub">תיקי דרישה לפי שלב</h5>
     <div class="vr-bars">${stageBars}</div>
